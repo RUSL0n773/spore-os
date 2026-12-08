@@ -575,6 +575,7 @@ class Installer(Gtk.Window):
                 open(f"/mnt/home/{u}/.config/spore/lang.json", "w").write(json.dumps({"lang": self.lang}))
                 os.makedirs(f"/mnt/home/{u}/.config/autostart", exist_ok=True)
                 open(f"/mnt/home/{u}/.config/autostart/spore-support.desktop", "w").write("[Desktop Entry]\nType=Application\nName=SPORE Support\nExec=python3 /opt/spore/widgets/spore-support-popup.py\nX-GNOME-Autostart-enabled=true\n")
+                open(f"/mnt/home/{u}/.config/autostart/spore-update.desktop", "w").write("[Desktop Entry]\nType=Application\nName=SPORE Update Notifier\nExec=python3 /opt/spore/update/spore-update-notify.py\nX-GNOME-Autostart-enabled=true\n")
                 os.makedirs("/mnt/etc/spore", exist_ok=True)
                 open("/mnt/etc/spore/update.json", "w").write(json.dumps({"version": "0.0.2", "repo_url": "https://github.com/RUSL0n773/spore-os", "branch": "main"}, indent=2))
                 subprocess.run(["chroot", "/mnt", "chown", "-R", f"{u}:{u}", f"/home/{u}"], check=True)

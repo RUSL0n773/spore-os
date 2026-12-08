@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, sys, json, time, base64, shutil, tempfile, subprocess, urllib.request
+import os, sys, json, time, shutil, tempfile, subprocess
 
 ETC_CFG = "/etc/spore/update.json"
 OPT_DIR = "/opt/spore"
@@ -10,77 +10,53 @@ def load_cfg():
     cfg = {"version": "0.0.2", "repo_url": DEFAULT_REPO, "branch": DEFAULT_BRANCH}
     try:
         if os.path.exists(ETC_CFG):
-            with open(ETC_CFG, "r", encoding="utf-8") as f:
-                cfg.update(json.load(f))
-    except Exception:
-        pass
+            cfg.update(json.load(open(ETC_CFG, "r", encoding="utf-8")))
+    except Exception: pass
     return cfg
 
 def parse_ver(v):
     return tuple(int(p) if p.isdigit() else 0 for p in str(v).lstrip("v").split("."))
 
-def api_manifest_url(repo_url, branch):
-    clean = repo_url.rstrip("/").removesuffix(".git")
-    if "github.com/" in clean:
-        slug = clean.split("github.com/", 1)[1]
-        return "https://" + "api." + f"https://github.com{slug}/contents/version.json?ref={branch}"
-    return f"{clean}/raw/{branch}/version.json"
-
 def check_remote():
     cfg = load_cfg()
     clean = cfg["repo_url"].rstrip("/").removesuffix(".git")
-    url = f"{clean}/raw/{cfg['branch']}/version.json"
-    raw = subprocess.check_output(["curl", "-fsSL", "--max-time", "10", url], text=True)
+    raw = subprocess.check_output(["curl", "-fsSL", "--max-time", "10", f"{clean}/raw/{cfg['branch']}/version.json"], text=True)
     remote = json.loads(raw)
     cur_v, rem_v = cfg.get("version", "0.0.2"), remote.get("version", "0.0.2")
     return {"current": cur_v, "remote": rem_v, "update_available": parse_ver(rem_v) > parse_ver(cur_v), "manifest": remote, "repo_url": cfg["repo_url"], "branch": cfg["branch"]}
 
-def reload_live_shell(manifest):
-    env = os.environ.copy()
-    env.setdefault("DISPLAY", ":0")
-    targets = []
-    if manifest.get("restart_bar", True): targets.append(("[s]pore-bar.py", f"{OPT_DIR}/viget/spore-bar.py"))
-    if manifest.get("restart_notifyd", True): targets.append(("[s]pore-notifyd.py", f"{OPT_DIR}/viget/spore-notifyd.py"))
-    for pat, script in targets:
-        subprocess.run(["pkill", "-f", pat], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(0.2)
-        if os.path.exists(script):
-            subprocess.Popen(["python3", script], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
-
-def apply_live_update(force=False):
+def apply_live_update(force=False, update_void=True):
     if os.geteuid() != 0:
         os.execvp("sudo", ["sudo", "-E", sys.executable] + sys.argv)
     info = check_remote()
     if not info["update_available"] and not force:
-        print(f"SPORE OS is up to date (v{info['current']}).")
-        return 0
+        print(f"SPORE OS is up to date (v{info['current']})."); return 0
 
-    print(f"[1/4] Downloading v{info['remote']}...")
+    print("STEP:15:Скачивание файлов SPORE OS...", flush=True)
     tmp_dir = tempfile.mkdtemp(prefix="spore-upd-")
     try:
         subprocess.run(["git", "clone", "--depth=1", "-b", info["branch"], info["repo_url"], tmp_dir], check=True)
-        print("[2/4] Syncing files to /opt/spore...")
+        print("STEP:40:Синхронизация системных модулей /opt/spore...", flush=True)
         os.makedirs(OPT_DIR, exist_ok=True)
         subprocess.run(["rsync", "-a", "--delete", "--exclude=.git", "--exclude=*.pyc", "--exclude=__pycache__", f"{tmp_dir}/", f"{OPT_DIR}/"], check=True)
 
+        if update_void:
+            print("STEP:65:Обновление системных пакетов Void Linux (xbps)...", flush=True)
+            subprocess.run(["xbps-install", "-Suy"], check=False)
+
         pkgs = info["manifest"].get("xbps_packages") or []
         if pkgs:
-            print(f"[3/4] Installing packages: {', '.join(pkgs)}...")
+            print(f"STEP:85:Установка новых пакетов: {', '.join(pkgs)}...", flush=True)
             subprocess.run(["xbps-install", "-Sy"] + pkgs, check=False)
 
+        print("STEP:95:Обновление паспорта системы...", flush=True)
         cfg = load_cfg(); cfg["version"] = info["remote"]
         os.makedirs(os.path.dirname(ETC_CFG), exist_ok=True)
         open(ETC_CFG, "w", encoding="utf-8").write(json.dumps(cfg, indent=2))
         open("/etc/os-release", "w", encoding="utf-8").write(
             f'NAME="SPORE OS"\nID="spore"\nID_LIKE="void"\nPRETTY_NAME="SPORE OS v{info["remote"]}"\nVERSION_ID="{info["remote"]}"\nHOME_URL="{info["repo_url"]}"\n'
         )
-
-        print("[4/4] Reloading SPORE shell in real-time...")
-        sudo_user = os.environ.get("SUDO_USER")
-        if sudo_user and "--no-reload" not in sys.argv:
-            subprocess.run(["su", "-", sudo_user, "-c", f"DISPLAY=:0 python3 {OPT_DIR}/update/spore-update.py --reload-only"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            subprocess.run(["su", "-", sudo_user, "-c", f"DISPLAY=:0 notify-send 'SPORE OS' 'Обновлено до v{info['remote']}'"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        print(f"Done! SPORE OS v{info['remote']}")
+        print("STEP:100:Готово!", flush=True)
         return 0
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -90,6 +66,4 @@ if __name__ == "__main__":
         try: print(json.dumps(check_remote(), ensure_ascii=False))
         except Exception as e: print(json.dumps({"error": str(e)}))
         sys.exit(0)
-    if "--reload-only" in sys.argv:
-        reload_live_shell({"restart_bar": True, "restart_notifyd": True}); sys.exit(0)
-    sys.exit(apply_live_update(force=("--force" in sys.argv)))
+    sys.exit(apply_live_update(force=("--force" in sys.argv), update_void=("--no-void" not in sys.argv)))

@@ -57,6 +57,12 @@ def resolve_app_icon(app_name, app_icon, hints):
         except Exception: pass
     return None
 def focus_app_window(app_name, hints):
+    if isinstance(hints, dict) and hints.get('x-spore-exec'):
+        subprocess.Popen(str(hints['x-spore-exec']).split(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+        return
+    if (app_name or '').strip() == 'SPORE Update':
+        subprocess.Popen(['python3', '/opt/spore/update/spore-update-gui.py'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+        return
     targets = []
     de = hints.get("desktop-entry") if isinstance(hints, dict) else None
     if de: targets.append(str(de).lower())
