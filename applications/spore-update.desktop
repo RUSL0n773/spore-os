@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE OS Update
+Name[ru]=Обновление SPORE OS
+Exec=python3 /opt/spore/update/spore-update-gui.py
+Icon=system-software-update
+Categories=System;Settings;
+Terminal=false

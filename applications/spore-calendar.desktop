@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Calendar
+Name[ru]=Календарь SPORE
+Exec=python3 /opt/spore/calendar/spore-calendar.py
+Icon=office-calendar
+Categories=Utility;Office;Calendar;
+Terminal=false

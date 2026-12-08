@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Clock
+Name[ru]=Часы SPORE
+Exec=python3 /opt/spore/clock/spore-clock.py
+Icon=preferences-system-time
+Categories=Utility;Clock;
+Terminal=false

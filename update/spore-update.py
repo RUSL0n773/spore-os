@@ -49,6 +49,11 @@ def apply_live_update(force=False, update_void=True):
             print(f"STEP:85:Установка новых пакетов: {', '.join(pkgs)}...", flush=True)
             subprocess.run(["xbps-install", "-Sy"] + pkgs, check=False)
 
+        if os.path.isdir(f"{OPT_DIR}/applications"):
+            os.makedirs("/usr/share/applications", exist_ok=True)
+            for fn in os.listdir(f"{OPT_DIR}/applications"):
+                if fn.endswith(".desktop"):
+                    shutil.copy2(f"{OPT_DIR}/applications/{fn}", f"/usr/share/applications/{fn}")
         print("STEP:95:Обновление паспорта системы...", flush=True)
         cfg = load_cfg(); cfg["version"] = info["remote"]
         os.makedirs(os.path.dirname(ETC_CFG), exist_ok=True)
