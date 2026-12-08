@@ -1,6 +1,6 @@
 {
   "version": "0.0.2.1",
-  "changelog_ru": "• Добавлены ярлыки приложений «Часы SPORE» и «Календарь SPORE» в меню «Пуск»\n• Добавлена автоматическая регистрация новых приложений при обновлении системы",
-  "changelog_en": "• Added SPORE Clock and SPORE Calendar shortcuts to the Start Menu\n• Added automatic desktop entry registration during system updates",
+  "changelog_ru": "• Добавлены ярлыки приложений «Часы SPORE» и «Календарь SPORE» в меню «Пуск»\n• Добавлена автоматическая регистрация новых приложений при обновлении",
+  "changelog_en": "• Added SPORE Clock and SPORE Calendar shortcuts to the Start Menu\n• Added automatic desktop entry registration during updates",
   "xbps_packages": []
 }
