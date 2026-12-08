@@ -64,7 +64,7 @@ def apply_live_update(force=False, update_void=True):
         if os.path.exists("/etc/runit/1"):
             r1 = open("/etc/runit/1", encoding="utf-8", errors="ignore").read()
             if "Welcome to Void!" in r1:
-                open("/etc/runit/1", "w", encoding="utf-8").write(r1.replace("Welcome to Void!", "Welcome to SPORE OS (rusl0n • Fern)!"))
+                open("/etc/runit/1", "w", encoding="utf-8").write(r1.replace("Welcome to Void!", "Welcome to Void! \033[1;92m/ SPORE OS\033[0m by rusl0n • \033[0;32mFern\033[0m"))
         for root, _, files in os.walk("/home"):
             for fn in files:
                 if fn == "config.jsonc" and "fastfetch" in root:
@@ -73,16 +73,30 @@ def apply_live_update(force=False, update_void=True):
         os.makedirs("/etc/elogind/system-sleep", exist_ok=True)
         open("/etc/elogind/system-sleep/99-spore-resume.sh", "w").write("""#!/bin/sh
 if [ "$1" = "post" ]; then
-    sleep 0.6
+    sleep 0.7
     for u in $(who | awk '{print $1}' | sort -u); do
+        su - "$u" -c "DISPLAY=:0 pkill -x xfdesktop; sleep 0.2; DISPLAY=:0 xfdesktop >/dev/null 2>&1 &" >/dev/null 2>&1
         su - "$u" -c "DISPLAY=:0 /usr/local/bin/spore-picom restart" >/dev/null 2>&1 &
-        su - "$u" -c "DISPLAY=:0 xrefresh" >/dev/null 2>&1 &
-        su - "$u" -c "DISPLAY=:0 xfdesktop --reload" >/dev/null 2>&1 &
         su - "$u" -c "DISPLAY=:0 pkill -USR1 -f '[s]pore-bar.py'" >/dev/null 2>&1 &
     done
 fi
 """)
         os.chmod("/etc/elogind/system-sleep/99-spore-resume.sh", 0o755)
+        for fn in ("1", "functions"):
+            rp = f"/etc/runit/{fn}"
+            if os.path.exists(rp):
+                rt = open(rp, encoding="utf-8", errors="ignore").read()
+                brand = 'msg "Welcome to Void! \\033[1;92m/ SPORE OS\\033[0m by rusl0n • \\033[0;32mFern\\033[0m"'
+                for pat in ('msg "Welcome to Void!"', 'msg "Welcome to SPORE OS (rusl0n • Fern)!"'):
+                    if pat in rt: rt = rt.replace(pat, brand)
+                open(rp, "w", encoding="utf-8").write(rt)
+        if os.path.exists("/etc/lightdm/lightdm.conf"):
+            ld = open("/etc/lightdm/lightdm.conf", encoding="utf-8").read()
+            if "#autologin-user=" in ld:
+                users = [u for u in os.listdir("/home") if u != "anon" and os.path.isdir(f"/home/{u}")]
+                if users:
+                    ld = ld.replace("#autologin-user=", f"autologin-user={users[0]}\nautologin-user-timeout=0\nautologin-session=xfce")
+                    open("/etc/lightdm/lightdm.conf", "w", encoding="utf-8").write(ld)
         if os.path.isdir("/usr/share/icons/spore"):
             subprocess.run(["gtk-update-icon-cache", "-f", "-t", "/usr/share/icons/spore"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for u in os.listdir("/home"):
