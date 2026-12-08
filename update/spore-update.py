@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-import os, sys, json, time, shutil, tempfile, subprocess, urllib.request
+import os, sys, json, time, base64, shutil, tempfile, subprocess, urllib.request
 
 ETC_CFG = "/etc/spore/update.json"
 OPT_DIR = "/opt/spore"
-DEFAULT_REPO = "https://github.com/RUSL0n773/spore-os"
+DEFAULT_REPO = "https://github.com"
 DEFAULT_BRANCH = "main"
 
 def load_cfg():
@@ -19,18 +19,20 @@ def load_cfg():
 def parse_ver(v):
     return tuple(int(p) if p.isdigit() else 0 for p in str(v).lstrip("v").split("."))
 
-def raw_manifest_url(repo_url, branch):
+def api_manifest_url(repo_url, branch):
     clean = repo_url.rstrip("/").removesuffix(".git")
-    if "https://github.com/RUSL0n773/spore-os" in clean:
-        slug = clean.split("https://github.com/RUSL0n773/spore-os", 1)[1]
-        return f"https://githubusercontent.com{slug}/{branch}/version.json"
+    if "https://github.com" in clean:
+        slug = clean.split("https://github.com", 1)[1]
+        return f"https://github.com{slug}/contents/version.json?ref={branch}"
     return f"{clean}/raw/{branch}/version.json"
 
 def check_remote():
     cfg = load_cfg()
-    req = urllib.request.Request(raw_manifest_url(cfg["repo_url"], cfg["branch"]), headers={"User-Agent": "SPORE-Updater/0.0.2"})
+    headers = {"User-Agent": "SPORE-Updater/0.0.2", "Accept": "application/vnd.github.v3+json"}
+    req = urllib.request.Request(api_manifest_url(cfg["repo_url"], cfg["branch"]), headers=headers)
     with urllib.request.urlopen(req, timeout=8) as resp:
-        remote = json.loads(resp.read().decode("utf-8"))
+        payload = json.loads(resp.read().decode("utf-8"))
+    remote = json.loads(base64.b64decode(payload["content"]).decode("utf-8")) if "content" in payload else payload
     cur_v, rem_v = cfg.get("version", "0.0.2"), remote.get("version", "0.0.2")
     return {"current": cur_v, "remote": rem_v, "update_available": parse_ver(rem_v) > parse_ver(cur_v), "manifest": remote, "repo_url": cfg["repo_url"], "branch": cfg["branch"]}
 
@@ -62,11 +64,6 @@ def apply_live_update(force=False):
         os.makedirs(OPT_DIR, exist_ok=True)
         subprocess.run(["rsync", "-a", "--delete", "--exclude=.git", "--exclude=*.pyc", "--exclude=__pycache__", f"{tmp_dir}/", f"{OPT_DIR}/"], check=True)
 
-        sudo_user = os.environ.get("SUDO_USER")
-        if sudo_user and os.path.isdir(f"/home/{sudo_user}/spore"):
-            subprocess.run(["rsync", "-a", "--delete", "--exclude=.git", "--exclude=*.pyc", "--exclude=__pycache__", f"{tmp_dir}/", f"/home/{sudo_user}/spore/"], check=True)
-            subprocess.run(["chown", "-R", f"{sudo_user}:{sudo_user}", f"/home/{sudo_user}/spore"], check=True)
-
         pkgs = info["manifest"].get("xbps_packages") or []
         if pkgs:
             print(f"[3/4] Installing packages: {', '.join(pkgs)}...")
@@ -80,6 +77,7 @@ def apply_live_update(force=False):
         )
 
         print("[4/4] Reloading SPORE shell in real-time...")
+        sudo_user = os.environ.get("SUDO_USER")
         if sudo_user:
             subprocess.run(["su", "-", sudo_user, "-c", f"DISPLAY=:0 python3 {OPT_DIR}/update/spore-update.py --reload-only"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             subprocess.run(["su", "-", sudo_user, "-c", f"DISPLAY=:0 notify-send 'SPORE OS' 'Обновлено до v{info['remote']}'"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
