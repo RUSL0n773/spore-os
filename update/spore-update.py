@@ -28,11 +28,10 @@ def api_manifest_url(repo_url, branch):
 
 def check_remote():
     cfg = load_cfg()
-    headers = {"User-Agent": "SPORE-Updater/0.0.2", "Accept": "application/vnd.github.v3+json"}
-    req = urllib.request.Request(api_manifest_url(cfg["repo_url"], cfg["branch"]), headers=headers)
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
-    remote = json.loads(base64.b64decode(payload["content"]).decode("utf-8")) if "content" in payload else payload
+    clean = cfg["repo_url"].rstrip("/").removesuffix(".git")
+    url = f"{clean}/raw/{cfg['branch']}/version.json"
+    raw = subprocess.check_output(["curl", "-fsSL", "--max-time", "10", url], text=True)
+    remote = json.loads(raw)
     cur_v, rem_v = cfg.get("version", "0.0.2"), remote.get("version", "0.0.2")
     return {"current": cur_v, "remote": rem_v, "update_available": parse_ver(rem_v) > parse_ver(cur_v), "manifest": remote, "repo_url": cfg["repo_url"], "branch": cfg["branch"]}
 
