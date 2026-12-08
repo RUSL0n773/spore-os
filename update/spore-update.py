@@ -69,7 +69,7 @@ def apply_live_update(force=False, update_void=True):
             for fn in files:
                 if fn == "config.jsonc" and "fastfetch" in root:
                     fp = os.path.join(root, fn)
-                    open(fp, "w", encoding="utf-8").write(open(fp, encoding="utf-8").read().replace("0.0.1", info["remote"]))
+                    import re; open(fp, "w", encoding="utf-8").write(re.sub(r"0\.0\.\d+(?:\.\d+)?", info["remote"], open(fp, encoding="utf-8").read()))
         print("STEP:95:Обновление паспорта системы...", flush=True)
         cfg = load_cfg(); cfg["version"] = info["remote"]
         os.makedirs(os.path.dirname(ETC_CFG), exist_ok=True)
