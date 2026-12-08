@@ -1,6 +1,6 @@
 {
-  "version": "0.0.2.2",
-  "changelog_ru": "• Исправлены права доступа к /opt/spore после обновления (восстановлены иконки панели)\n• Добавлены ярлыки «Часы SPORE» и «Календарь SPORE»",
-  "changelog_en": "• Fixed /opt/spore permissions after update (restored panel icons)\n• Added SPORE Clock and SPORE Calendar app shortcuts",
+  "version": "0.0.2.3",
+  "changelog_ru": "• Исправлена блокировка экрана и выход из сна (исправлен путь xflock4)\n• Добавлен фирменный заголовок загрузки SPORE OS (rusl0n • Fern)\n• Обновлена версия системы в sporefetch",
+  "changelog_en": "• Fixed screen lock and sleep resume (fixed xflock4 path)\n• Added SPORE OS (rusl0n • Fern) boot banner\n• Updated OS version display in sporefetch",
   "xbps_packages": []
 }

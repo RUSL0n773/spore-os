@@ -588,7 +588,7 @@ class Installer(Gtk.Window):
                 ldm_conf = "/mnt/etc/lightdm/lightdm.conf"
                 open(ldm_conf, "w", encoding="utf-8").write(
                     "[LightDM]\nrun-directory=/run/lightdm\n\n[Seat:*]\ngreeter-session=lightdm-gtk-greeter\nsession-wrapper=/etc/lightdm/Xsession\nuser-session=xfce\n"
-                    + (f"autologin-user={u}\nautologin-user-timeout=0\n" if auto else "#autologin-user=\n")
+                    + f"autologin-user={u}\nautologin-user-timeout=0\nautologin-session=xfce\n"
                 )
                 if False and os.path.exists(ldm_conf):
                     ldm_lines = open(ldm_conf, encoding="utf-8", errors="ignore").read().splitlines()

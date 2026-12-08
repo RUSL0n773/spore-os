@@ -59,6 +59,17 @@ def apply_live_update(force=False, update_void=True):
         subprocess.run(["gtk-update-icon-cache", "-f", "-t", "/usr/share/icons/hicolor"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["chown", "-R", "root:root", OPT_DIR], check=False)
         subprocess.run(["chmod", "-R", "a+rX", OPT_DIR], check=False)
+        open("/usr/local/bin/xflock4", "w").write("#!/bin/sh\nexec python3 /opt/spore/lock/spore-lock.py\n")
+        os.chmod("/usr/local/bin/xflock4", 0o755)
+        if os.path.exists("/etc/runit/1"):
+            r1 = open("/etc/runit/1", encoding="utf-8", errors="ignore").read()
+            if "Welcome to Void!" in r1:
+                open("/etc/runit/1", "w", encoding="utf-8").write(r1.replace("Welcome to Void!", "Welcome to SPORE OS (rusl0n • Fern)!"))
+        for root, _, files in os.walk("/home"):
+            for fn in files:
+                if fn == "config.jsonc" and "fastfetch" in root:
+                    fp = os.path.join(root, fn)
+                    open(fp, "w", encoding="utf-8").write(open(fp, encoding="utf-8").read().replace("0.0.1", info["remote"]))
         print("STEP:95:Обновление паспорта системы...", flush=True)
         cfg = load_cfg(); cfg["version"] = info["remote"]
         os.makedirs(os.path.dirname(ETC_CFG), exist_ok=True)
