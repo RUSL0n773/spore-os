@@ -1,0 +1,507 @@
+#!/usr/bin/env python3
+import json
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+# Убираем возможные модули GTK 4 из окружения до инициализации PyGObject
+for var in ("GTK_MODULES",):
+    val = os.environ.get(var, "")
+    if val:
+        filtered = [m for m in val.split(":") if "4" not in m]
+        if filtered:
+            os.environ[var] = ":".join(filtered)
+        else:
+            os.environ.pop(var, None)
+
+import gi
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+from derive import BASE_16_COLORS, is_valid_hex
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SPORE_THEME_BIN = PROJECT_ROOT / "spore-theme" / "spore-theme"
+THEMES_DIR = PROJECT_ROOT / "themes"
+THEME_FILE = Path.home() / ".config" / "spore" / "theme.json"
+
+
+def load_current_theme() -> dict:
+    if THEME_FILE.exists():
+        try:
+            data = json.loads(THEME_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {
+        "preset": "spore-lime",
+        "accent": "#a3be4c",
+        "colors": {
+            "bg": "#0e1114",
+            "surface": "#161b20",
+            "panel": "#1d242b",
+            "border": "#2a333d",
+            "text": "#e6edf3",
+            "text_dim": "#8b949e",
+        },
+    }
+
+
+def load_presets() -> list[dict]:
+    items = []
+    if THEMES_DIR.exists():
+        for f in sorted(THEMES_DIR.glob("*.json")):
+            try:
+                data = json.loads(f.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and "accent" in data and is_valid_hex(str(data["accent"])):
+                    items.append({
+                        "preset": str(data.get("preset", f.stem)),
+                        "accent": str(data["accent"]),
+                    })
+            except Exception:
+                continue
+    return items
+
+
+class SporeThemeWindow(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="SPORE OS — Студия тем")
+        self.set_default_size(560, 490)
+        self.set_border_width(16)
+        self.set_position(Gtk.WindowPosition.CENTER)
+
+        self._syncing_hex = False
+
+        self.css_provider = Gtk.CssProvider()
+        screen = Gdk.Screen.get_default()
+        if screen is not None:
+            Gtk.StyleContext.add_provider_for_screen(
+                screen,
+                self.css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            )
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.add(root)
+
+        header_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.lbl_title = Gtk.Label(label="SPORE OS Theme Studio", xalign=0)
+        self.lbl_title.get_style_context().add_class("title-label")
+        self.lbl_status = Gtk.Label(label="", xalign=0)
+        self.lbl_status.get_style_context().add_class("dim-label")
+        title_box.pack_start(self.lbl_title, False, False, 0)
+        title_box.pack_start(self.lbl_status, False, False, 0)
+        header_box.pack_start(title_box, True, True, 0)
+
+        self.swatch_box = Gtk.DrawingArea()
+        self.swatch_box.set_size_request(38, 38)
+        self.swatch_box.connect("draw", self.on_draw_current_swatch)
+        header_box.pack_end(self.swatch_box, False, False, 0)
+        root.pack_start(header_box, False, False, 0)
+
+        self.notebook = Gtk.Notebook()
+        self.notebook.set_vexpand(True)
+        root.pack_start(self.notebook, True, True, 0)
+
+        self.build_tab_standard()
+        self.build_tab_presets()
+        self.build_tab_custom()
+
+        self.lbl_feedback = Gtk.Label(label="Готово к тесту тем", xalign=0)
+        self.lbl_feedback.get_style_context().add_class("feedback-label")
+        root.pack_end(self.lbl_feedback, False, False, 0)
+
+        self.refresh_ui_theme()
+
+    def on_draw_current_swatch(self, widget, cr):
+        data = load_current_theme()
+        accent = str(data.get("accent", "#a3be4c"))
+        if not is_valid_hex(accent):
+            accent = "#a3be4c"
+        rgba = Gdk.RGBA()
+        rgba.parse(accent)
+        w = widget.get_allocated_width()
+        h = widget.get_allocated_height()
+        cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 1.0)
+        cr.arc(w / 2, h / 2, min(w, h) / 2 - 2, 0, 6.283185307179586)
+        cr.fill()
+
+    def refresh_ui_theme(self):
+        data = load_current_theme()
+        accent = str(data.get("accent", "#a3be4c"))
+        if not is_valid_hex(accent):
+            accent = "#a3be4c"
+
+        colors = data.get("colors")
+        if not isinstance(colors, dict):
+            colors = {}
+
+        bg = colors.get("bg", "#0e1114")
+        surface = colors.get("surface", "#161b20")
+        panel = colors.get("panel", "#1d242b")
+        border = colors.get("border", "#2a333d")
+        text = colors.get("text", "#e6edf3")
+        text_dim = colors.get("text_dim", "#8b949e")
+
+        preset = data.get("preset", "?")
+        rev = data.get("revision", "?")
+        folders = data.get("folders")
+        if not isinstance(folders, dict):
+            folders = {}
+        f_desc = f"{folders.get('mode', 'standard')}"
+        if folders.get("value"):
+            f_desc += f" ({folders['value']})"
+        self.lbl_status.set_text(
+            f"Пресет: {preset}  |  Акцент: {accent}  |  Папки: {f_desc}  |  Rev #{rev}"
+        )
+
+        css = f"""
+        window {{
+            background-color: {bg};
+            color: {text};
+        }}
+        .title-label {{
+            font-size: 16px;
+            font-weight: bold;
+            color: {text};
+        }}
+        .dim-label {{
+            font-size: 12px;
+            color: {text_dim};
+        }}
+        .feedback-label {{
+            font-size: 12px;
+            color: {accent};
+            font-weight: bold;
+        }}
+        notebook header {{
+            background-color: {surface};
+            border-bottom: 1px solid {border};
+        }}
+        notebook tab {{
+            padding: 8px 14px;
+            color: {text_dim};
+            background-color: transparent;
+        }}
+        notebook tab:checked {{
+            color: {accent};
+            border-bottom: 2px solid {accent};
+            font-weight: bold;
+        }}
+        notebook stack {{
+            background-color: {surface};
+            border: 1px solid {border};
+            border-top: none;
+            padding: 14px;
+        }}
+        button {{
+            background-image: none;
+            background-color: {panel};
+            color: {text};
+            border: 1px solid {border};
+            border-radius: 6px;
+            padding: 8px 14px;
+        }}
+        button:hover {{
+            border-color: {accent};
+        }}
+        button.primary-btn {{
+            background-color: {accent};
+            color: #0b0e11;
+            font-weight: bold;
+            border: none;
+        }}
+        entry {{
+            background-color: {bg};
+            color: {text};
+            border: 1px solid {border};
+            border-radius: 6px;
+            padding: 6px 10px;
+        }}
+        """
+        self.css_provider.load_from_data(css.encode("utf-8"))
+        self.swatch_box.queue_draw()
+
+    def run_spore_cmd(self, args: list[str], success_msg: str):
+        self.lbl_feedback.set_text("Применяю оформление (папки, обои, курсоры)...")
+        self.set_sensitive(False)
+
+        def worker():
+            try:
+                res = subprocess.run(
+                    [str(SPORE_THEME_BIN), *args],
+                    capture_output=True,
+                    text=True,
+                )
+            except Exception as exc:
+                GLib.idle_add(on_error, exc)
+                return
+            GLib.idle_add(on_done, res)
+
+        def on_error(exc):
+            self.set_sensitive(True)
+            self.lbl_feedback.set_text(f"Ошибка запуска: {exc}")
+            self.refresh_ui_theme()
+            return False
+
+        def on_done(res):
+            self.set_sensitive(True)
+            if res.returncode == 0:
+                self.lbl_feedback.set_text(f"✓ {success_msg}")
+            else:
+                err = (res.stderr or res.stdout).strip().splitlines()
+                self.lbl_feedback.set_text(f"Ошибка: {err[-1] if err else 'неизвестно'}")
+            self.refresh_ui_theme()
+            return False
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def build_tab_standard(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        box.set_valign(Gtk.Align.CENTER)
+
+        lbl_head = Gtk.Label(label="Фирменный стандарт SPORE OS (Lime Green)", xalign=0)
+        lbl_head.get_style_context().add_class("title-label")
+        box.pack_start(lbl_head, False, False, 0)
+
+        lbl_desc = Gtk.Label(
+            label="Базовый лаймово-зелёный акцент (#a3be4c) из терминала SPORE.\n"
+                  "Синхронно обновляет тему, папки, обои и обводку курсоров.",
+            xalign=0,
+        )
+        lbl_desc.set_line_wrap(True)
+        lbl_desc.get_style_context().add_class("dim-label")
+        box.pack_start(lbl_desc, False, False, 0)
+
+        preview = Gtk.DrawingArea()
+        preview.set_size_request(-1, 64)
+
+        def draw_lime(w, cr):
+            width = w.get_allocated_width()
+            height = w.get_allocated_height()
+            cr.set_source_rgb(0.639215686, 0.745098039, 0.298039216)
+            cr.rectangle(0, 0, width, height)
+            cr.fill()
+
+        preview.connect("draw", draw_lime)
+        box.pack_start(preview, False, False, 4)
+
+        btn_apply = Gtk.Button(label="Применить стандартную тему (SPORE Lime)")
+        btn_apply.get_style_context().add_class("primary-btn")
+        btn_apply.connect(
+            "clicked",
+            lambda _: self.run_spore_cmd(
+                ["set", "spore-lime"],
+                "Установлен стандартный пресет spore-lime (#a3be4c)",
+            ),
+        )
+        box.pack_start(btn_apply, False, False, 0)
+
+        btn_reset_folders = Gtk.Button(label="Сбросить цвет папок на стандартный (под тему)")
+        btn_reset_folders.connect(
+            "clicked",
+            lambda _: self.run_spore_cmd(
+                ["folders", "standard"],
+                "Цвет папок привязан к текущей теме",
+            ),
+        )
+        box.pack_start(btn_reset_folders, False, False, 0)
+
+        self.notebook.append_page(box, Gtk.Label(label="1. Стандарт"))
+
+    def build_tab_presets(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+
+        lbl_p = Gtk.Label(label="Готовые пресеты системы (обои + курсоры + папки):", xalign=0)
+        box.pack_start(lbl_p, False, False, 0)
+
+        presets_grid = Gtk.FlowBox()
+        presets_grid.set_valign(Gtk.Align.START)
+        presets_grid.set_max_children_per_line(3)
+        presets_grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        presets_grid.set_row_spacing(8)
+        presets_grid.set_column_spacing(8)
+
+        for item in load_presets():
+            btn = self.make_color_button(item["preset"], item["accent"])
+            p_name = item["preset"]
+            btn.connect(
+                "clicked",
+                lambda _, name=p_name: self.run_spore_cmd(
+                    ["set", name],
+                    f"Применён пресет {name}",
+                ),
+            )
+            presets_grid.add(btn)
+
+        box.pack_start(presets_grid, False, False, 0)
+
+        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        box.pack_start(sep, False, False, 4)
+
+        lbl_b16 = Gtk.Label(
+            label="Палитра Base16 (клик — применить ко всей системе, ПКМ — только папки):",
+            xalign=0,
+        )
+        lbl_b16.get_style_context().add_class("dim-label")
+        box.pack_start(lbl_b16, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_vexpand(True)
+
+        b16_grid = Gtk.FlowBox()
+        b16_grid.set_valign(Gtk.Align.START)
+        b16_grid.set_max_children_per_line(4)
+        b16_grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        b16_grid.set_row_spacing(6)
+        b16_grid.set_column_spacing(6)
+
+        for name, hex_val in BASE_16_COLORS.items():
+            btn = self.make_color_button(name, hex_val)
+            btn.connect(
+                "clicked",
+                lambda _, h=hex_val, n=name: self.run_spore_cmd(
+                    ["set", "spore-lime", "--accent", h],
+                    f"Акцент системы: {n} ({h})",
+                ),
+            )
+            btn.connect(
+                "button-press-event",
+                lambda _, ev, n=name: (
+                    self.run_spore_cmd(["folders", "base16", n], f"Цвет папок: {n}")
+                    if ev.button == 3
+                    else None
+                ),
+            )
+            b16_grid.add(btn)
+
+        scroll.add(b16_grid)
+        box.pack_start(scroll, True, True, 0)
+
+        self.notebook.append_page(box, Gtk.Label(label="2. Готовые цвета"))
+
+    def build_tab_custom(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+
+        self.color_chooser = Gtk.ColorChooserWidget(show_editor=True)
+        init_hex = str(load_current_theme().get("accent", "#a3be4c"))
+        if not is_valid_hex(init_hex):
+            init_hex = "#a3be4c"
+        init_rgba = Gdk.RGBA()
+        init_rgba.parse(init_hex)
+        self.color_chooser.set_rgba(init_rgba)
+        self.color_chooser.connect("notify::rgba", self.on_palette_changed)
+        box.pack_start(self.color_chooser, True, True, 0)
+
+        bottom_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.hex_entry = Gtk.Entry()
+        self.hex_entry.set_width_chars(10)
+        self.hex_entry.set_text(init_hex)
+        self.hex_entry.connect("activate", self.on_hex_entered)
+        bottom_row.pack_start(Gtk.Label(label="HEX:"), False, False, 0)
+        bottom_row.pack_start(self.hex_entry, False, False, 0)
+
+        btn_system = Gtk.Button(label="Ко всей системе")
+        btn_system.get_style_context().add_class("primary-btn")
+        btn_system.connect("clicked", self.on_apply_custom_system)
+        bottom_row.pack_end(btn_system, False, False, 0)
+
+        btn_folders = Gtk.Button(label="Только папки")
+        btn_folders.connect("clicked", self.on_apply_custom_folders)
+        bottom_row.pack_end(btn_folders, False, False, 0)
+
+        box.pack_end(bottom_row, False, False, 0)
+        self.notebook.append_page(box, Gtk.Label(label="3. Своя палитра"))
+
+    def make_color_button(self, label_text: str, hex_color: str) -> Gtk.Button:
+        btn = Gtk.Button()
+        inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        dot = Gtk.DrawingArea()
+        dot.set_size_request(14, 14)
+
+        def draw_dot(w, cr):
+            rgba = Gdk.RGBA()
+            rgba.parse(hex_color)
+            cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 1.0)
+            cr.arc(7, 7, 6, 0, 6.283185307179586)
+            cr.fill()
+
+        dot.connect("draw", draw_dot)
+        inner.pack_start(dot, False, False, 0)
+        inner.pack_start(Gtk.Label(label=label_text, xalign=0), True, True, 0)
+        btn.add(inner)
+        return btn
+
+    def rgba_to_hex(self, rgba: Gdk.RGBA) -> str:
+        r = max(0, min(255, round(rgba.red * 255)))
+        g = max(0, min(255, round(rgba.green * 255)))
+        b = max(0, min(255, round(rgba.blue * 255)))
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    def on_palette_changed(self, widget, _param):
+        if self._syncing_hex:
+            return
+        hex_val = self.rgba_to_hex(widget.get_rgba())
+        if self.hex_entry.get_text().strip().lower() != hex_val:
+            self._syncing_hex = True
+            try:
+                self.hex_entry.set_text(hex_val)
+            finally:
+                self._syncing_hex = False
+
+    def on_hex_entered(self, entry):
+        val = entry.get_text().strip()
+        if not val.startswith("#"):
+            val = "#" + val
+        if is_valid_hex(val):
+            rgba = Gdk.RGBA()
+            rgba.parse(val)
+            self._syncing_hex = True
+            try:
+                self.color_chooser.set_rgba(rgba)
+                entry.set_text(val.lower())
+            finally:
+                self._syncing_hex = False
+
+    def get_selected_custom_hex(self) -> str | None:
+        val = self.hex_entry.get_text().strip()
+        if not val.startswith("#"):
+            val = "#" + val
+        if not is_valid_hex(val):
+            self.lbl_feedback.set_text("Ошибка: введите корректный HEX (например, #a3be4c)")
+            return None
+        return val.lower()
+
+    def on_apply_custom_system(self, _btn):
+        hex_val = self.get_selected_custom_hex()
+        if hex_val:
+            self.run_spore_cmd(
+                ["set", "spore-lime", "--accent", hex_val],
+                f"Установлен свой акцент системы: {hex_val}",
+            )
+
+    def on_apply_custom_folders(self, _btn):
+        hex_val = self.get_selected_custom_hex()
+        if hex_val:
+            self.run_spore_cmd(
+                ["folders", "custom", hex_val],
+                f"Установлен свой цвет папок: {hex_val}",
+            )
+
+
+def main():
+    win = SporeThemeWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

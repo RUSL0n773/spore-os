@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <filter id="entis-shadow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4.5" result="blur" />
+      <feOffset in="blur" dx="-4" dy="7" result="offsetBlur" />
+      <feComponentTransfer in="offsetBlur" result="shadow">
+        <feFuncA type="linear" slope="0.48" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="shadow" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#entis-shadow)">
+    
+    <path d="M 48,18
+             H 80
+             V 29
+             H 69
+             V 99
+             H 80
+             V 110
+             H 48
+             V 99
+             H 59
+             V 29
+             H 48 Z" fill="#ffffff" stroke="#ffffff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" />
+
+    
+    <path d="M 48,18
+             H 80
+             V 29
+             H 69
+             V 99
+             H 80
+             V 110
+             H 48
+             V 99
+             H 59
+             V 29
+             H 48 Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
+  <rect x="9.5" y="1.5" width="5" height="2.2" rx="1.1" fill="#ACCENT"/>
+  <rect x="11" y="3.2" width="2" height="2.3" fill="#ACCENT"/>
+  <circle cx="12" cy="13.5" r="8" stroke="#ACCENT" stroke-width="2.1"/>
+  <circle cx="12" cy="7.5" r="0.9" fill="#ACCENT" fill-opacity="0.6"/>
+  <g transform="rotate(ANGLE 12 13.5)">
+    <line x1="12" y1="13.5" x2="12" y2="8.2" stroke="#ACCENT" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="12" cy="13.5" r="1.6" fill="#ACCENT"/>
+  </g>
+</svg>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Spore Greeter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="wallpaper"></div>
+  <div id="overlay"></div>
+
+  <!-- 1. Состояние покоя: большие тонкие часы и дата внизу слева -->
+  <div id="clock-container">
+    <div id="time">12:01</div>
+    <div id="date-block">
+      <div id="day">четверг</div>
+      <div id="month-day">09 июня</div>
+    </div>
+  </div>
+
+  <!-- 2. Экран входа -->
+  <div id="login-container" class="hidden">
+    <div class="avatar-wrapper">
+      <img id="avatar" src="" alt="" style="display: none;">
+      <div id="avatar-fallback">R</div>
+    </div>
+    <div id="username-display">rusl0n</div>
+
+    <form id="login-form">
+      <div class="input-group" id="input-group">
+        <input type="password" id="password-input" placeholder="Пароль" autocomplete="off">
+        <button type="button" id="toggle-pwd-btn" title="Показать/скрыть пароль" aria-label="Показать пароль">
+          <svg id="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+        <button type="submit" id="submit-btn" aria-label="Войти">➔</button>
+      </div>
+      <div id="error-msg"></div>
+    </form>
+
+    <!-- Меню питания (внизу слева) -->
+    <div class="power-bar" id="power-bar">
+      <div class="power-menu hidden" id="power-menu">
+        <button type="button" data-action="suspend">Сон</button>
+        <button type="button" data-action="restart">Перезагрузка</button>
+        <button type="button" data-action="shutdown" class="danger">Выключение</button>
+      </div>
+      <button type="button" class="icon-pill" id="power-btn" title="Питание">⏻</button>
+    </div>
+
+    <!-- Правый нижний угол: Caps Lock, Раскладка, Пользователь, Сессия -->
+    <div class="controls-bar">
+      <span id="caps-indicator" class="badge hidden">CAPS</span>
+      <button type="button" id="layout-btn" class="badge clickable" title="Переключить раскладку">EN</button>
+      <select id="user-select" title="Пользователь"></select>
+      <select id="session-select" title="Сессия"></select>
+    </div>
+  </div>
+
+  <div id="fade-curtain"></div>
+  <script src="script.js"></script>
+</body>
+</html>

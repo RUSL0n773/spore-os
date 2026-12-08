@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>SPORE OS — Canopy</title>
+<style>
+  :root {
+    --accent: #478061;
+    --accent-rgb: 71, 128, 97;
+    --bar-bg: rgba(12, 14, 18, 0.88);
+    --card-bg: rgba(15, 17, 21, 0.96);
+    --text-main: #eef2f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { width: 100vw; height: 100vh; overflow: hidden; background: #080a0d; font-family: "Inter", "Sans", sans-serif; color: var(--text-main); }
+  .stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  .wallpaper { position: absolute; inset: 0; opacity: 0; transform: scale(1.04); transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 6s ease-out; }
+  .wallpaper.active { opacity: 1; transform: scale(1); }
+  .wp-1 { background: radial-gradient(circle at 25% 30%, rgba(71,128,97,0.45), transparent 55%), radial-gradient(circle at 80% 75%, rgba(28,68,52,0.65), transparent 60%), linear-gradient(135deg, #0b1410, #13261d 50%, #090e0c); }
+  .wp-2 { background: radial-gradient(circle at 70% 25%, rgba(122,162,247,0.42), transparent 55%), radial-gradient(circle at 20% 80%, rgba(45,72,145,0.55), transparent 60%), linear-gradient(135deg, #0b0f1a, #15203b 50%, #090c14); }
+  .wp-3 { background: radial-gradient(circle at 50% 20%, rgba(224,175,104,0.38), transparent 55%), radial-gradient(circle at 80% 80%, rgba(130,82,34,0.5), transparent 60%), linear-gradient(135deg, #14100b, #261c11 50%, #0d0b08); }
+  .spore-bar { position: absolute; top: 0; left: 0; right: 0; height: 30px; background: var(--bar-bg); backdrop-filter: blur(14px); border-bottom: 1.5px solid rgba(var(--accent-rgb), 0.55); display: flex; align-items: center; justify-content: space-between; font-size: 12px; z-index: 20; transform: translateY(-36px); transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.65s ease; }
+  .spore-bar.visible { transform: translateY(0); }
+  .bar-left, .bar-right { display: flex; align-items: center; height: 30px; }
+  .brand-btn { height: 30px; padding: 0 12px; border-right: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; }
+  .task-item { height: 30px; padding: 0 11px; display: flex; align-items: center; font-size: 11.5px; color: #d6e0da; border-right: 1px solid rgba(255,255,255,0.04); position: relative; }
+  .task-item.active { background: rgba(var(--accent-rgb), 0.14); color: #fff; font-weight: 600; }
+  .task-item.active::after { content: ""; position: absolute; bottom: 0; left: 6px; right: 6px; height: 2px; background: var(--accent); border-radius: 2px; }
+  .center-island { position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: 30px; background: #060709; border-radius: 0 0 12px 12px; padding: 0 18px; display: flex; align-items: center; gap: 6px; }
+  .center-island.lit { background: #0f1217; }
+  .date-lbl { color: #aeb8b3; font-weight: 500; }
+  .sep-lbl { color: var(--accent); font-weight: 800; }
+  .time-lbl { color: #fff; font-weight: 700; }
+  .pill-btn { height: 30px; padding: 0 9px; display: flex; align-items: center; gap: 5px; color: #d6e0da; font-size: 11.5px; }
+  .pill-btn.lit { background: rgba(var(--accent-rgb), 0.18); color: #fff; }
+  .pill-icon { width: 15px; height: 15px; stroke: var(--accent); }
+  .show-desktop { width: 8px; height: 30px; margin: 0 6px 0 4px; background: rgba(255,255,255,0.05); border-left: 1px solid rgba(255,255,255,0.22); }
+  .spore-card { position: absolute; top: 38px; background: var(--card-bg); border: 1px solid rgba(var(--accent-rgb), 0.45); border-radius: 6px; padding: 12px 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.55); opacity: 0; transform: translateY(-8px) scale(0.97); pointer-events: none; transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.65s ease; z-index: 18; }
+  .spore-card.open { opacity: 1; transform: translateY(0) scale(1); }
+  .vol-card { right: 145px; width: 245px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .pop-title { color: var(--accent); font-weight: 800; font-size: 12px; }
+  .pop-val { color: #fff; font-weight: 800; font-size: 13px; }
+  .mac-trough { width: 100%; height: 4px; background: rgba(255,255,255,0.16); border-radius: 2px; position: relative; margin: 12px 0 14px; }
+  .mac-highlight { height: 4px; width: 65%; background: var(--accent); border-radius: 2px; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1), background 0.65s ease; }
+  .mac-slider { width: 14px; height: 14px; border-radius: 7px; background: #fff; border: 1px solid rgba(0,0,0,0.35); position: absolute; top: -5px; left: 65%; transform: translateX(-50%); transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .pop-sep { height: 1px; background: rgba(255,255,255,0.08); margin: 8px 0; }
+  .dev-row { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 4px 2px; color: #fff; font-weight: 600; }
+  .mac-check { color: var(--accent); font-weight: 800; }
+  .cal-card { left: 50%; transform: translateX(-50%) translateY(-8px) scale(0.97); width: 250px; }
+  .cal-card.open { transform: translateX(-50%) translateY(0) scale(1); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 11px; margin-top: 8px; }
+  .cal-dow { color: #8a9992; font-weight: 600; padding-bottom: 4px; }
+  .cal-day { padding: 4px 0; border-radius: 4px; color: #d6e0da; }
+  .cal-day.dim { color: #4e5854; }
+  .cal-day.today { background: rgba(var(--accent-rgb), 0.24); border: 1px solid rgba(var(--accent-rgb), 0.6); color: #fff; font-weight: 700; }
+  .callout { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%) translateY(14px); opacity: 0; transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); z-index: 15; }
+  .callout.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .callout-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(12,14,18,0.78); border: 1px solid rgba(var(--accent-rgb), 0.45); backdrop-filter: blur(12px); font-size: 13px; font-weight: 600; }
+  .callout-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .end-slide { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #fff 0%, #eef2f6 55%, #dfe6ed 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1); z-index: 40; }
+  .end-slide::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; opacity: 0.45; }
+  .end-slide.active { opacity: 1; pointer-events: auto; }
+  .end-content { position: relative; z-index: 2; text-align: center; transform: translateY(18px) scale(0.98); transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .end-slide.active .end-content { transform: translateY(0) scale(1); }
+  .end-logo-badge { width: 64px; height: 64px; margin: 0 auto 22px; border-radius: 18px; background: linear-gradient(145deg, #27303b, #161c24); box-shadow: 0 18px 36px rgba(22,28,36,0.22), inset 0 1px 0 rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; }
+  .end-title { font-size: 54px; letter-spacing: -0.03em; line-height: 1.08; color: #3b4654; font-weight: 700; }
+  .end-title span { color: #161c24; font-weight: 800; }
+  .end-sub { margin-top: 12px; font-size: 16px; font-weight: 500; color: #64748b; }
+  .end-bar-preview { margin-top: 38px; width: 720px; height: 34px; border-radius: 10px; background: #12161d; border: 1px solid rgba(22,28,36,0.18); box-shadow: 0 22px 45px rgba(15,23,42,0.18); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; position: relative; overflow: hidden; }
+  .end-bar-preview::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #478061, #7aa2f7, #e0af68); }
+  .end-island-mini { background: #060709; height: 34px; padding: 0 16px; border-radius: 0 0 10px 10px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #eef2f0; font-weight: 600; }
+  .controls { position: fixed; bottom: 14px; right: 14px; z-index: 60; display: flex; gap: 8px; opacity: 0; transition: opacity 0.25s; }
+  body:hover .controls { opacity: 0.85; }
+  .ctrl-btn { background: rgba(15,17,21,0.85); color: #eef2f0; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="wallpaper wp-1 active" id="wp1"></div>
+  <div class="wallpaper wp-2" id="wp2"></div>
+  <div class="wallpaper wp-3" id="wp3"></div>
+
+  <div class="spore-bar" id="sporeBar">
+    <div class="bar-left">
+      <div class="brand-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <circle cx="9.2" cy="12.5" r="5.6" fill="#eef2f0"/>
+          <circle cx="16.4" cy="6.4" r="3.4" fill="#eef2f0"/>
+          <circle cx="17.6" cy="17.8" r="2.3" fill="#eef2f0"/>
+        </svg>
+      </div>
+      <div class="task-item active">Thunar</div>
+      <div class="task-item">Terminal</div>
+      <div class="task-item">Firefox</div>
+    </div>
+
+    <div class="center-island" id="centerIsland">
+      <span class="date-lbl">Fri, 04 Dec</span>
+      <span class="sep-lbl">•</span>
+      <span class="time-lbl">21:26</span>
+    </div>
+
+    <div class="bar-right">
+      <div class="pill-btn"><svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg></div>
+      <div class="pill-btn" id="volPill">
+        <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <span id="volText">65%</span>
+      </div>
+      <div class="pill-btn"><svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
+      <div class="pill-btn"><span>3.8G</span></div>
+      <div class="pill-btn"><span>94%</span></div>
+      <div class="show-desktop"></div>
+    </div>
+  </div>
+
+  <div class="spore-card vol-card" id="volCard">
+    <div class="card-head"><span class="pop-title">Output Volume</span><span class="pop-val" id="volCardVal">65%</span></div>
+    <div class="mac-trough"><div class="mac-highlight" id="volFill"></div><div class="mac-slider" id="volThumb"></div></div>
+    <div class="pop-sep"></div>
+    <div class="dev-row"><span class="mac-check">✓</span><span>Built-in Audio Analog Stereo</span></div>
+  </div>
+
+  <div class="spore-card cal-card" id="calCard">
+    <div class="card-head"><span class="pop-title">December 2026</span><span style="color:#8a9992;font-size:11px">Week 49</span></div>
+    <div class="cal-grid">
+      <div class="cal-dow">Mo</div><div class="cal-dow">Tu</div><div class="cal-dow">We</div><div class="cal-dow">Th</div><div class="cal-dow">Fr</div><div class="cal-dow">Sa</div><div class="cal-dow">Su</div>
+      <div class="cal-day dim">30</div><div class="cal-day">1</div><div class="cal-day">2</div><div class="cal-day">3</div><div class="cal-day today">4</div><div class="cal-day">5</div><div class="cal-day">6</div>
+      <div class="cal-day">7</div><div class="cal-day">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day">13</div>
+    </div>
+  </div>
+
+  <div class="callout" id="callout"><div class="callout-pill"><span class="callout-dot"></span><span id="calloutText">Spore Canopy</span></div></div>
+
+  <div class="end-slide" id="endSlide">
+    <div class="end-content">
+      <div class="end-logo-badge">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+          <circle cx="9.2" cy="12.5" r="5.6" fill="#eef2f0"/>
+          <circle cx="16.4" cy="6.4" r="3.4" fill="#eef2f0"/>
+          <circle cx="17.6" cy="17.8" r="2.3" fill="#eef2f0"/>
+        </svg>
+      </div>
+      <div class="end-title">SPORE OS <span>Canopy</span></div>
+      <div class="end-sub">SPORE OS // Official adaptive top bar by rusl0n</div>
+      <div class="end-bar-preview">
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="9.2" cy="12.5" r="5.6" fill="#eef2f0"/><circle cx="16.4" cy="6.4" r="3.4" fill="#eef2f0"/><circle cx="17.6" cy="17.8" r="2.3" fill="#eef2f0"/></svg>
+          <span style="font-size:11px;color:#aeb8b3">Thunar</span>
+          <span style="font-size:11px;color:#aeb8b3">Terminal</span>
+        </div>
+        <div class="end-island-mini"><span>Fri, 04 Dec</span><span style="color:#478061">•</span><span>21:26</span></div>
+        <div style="display:flex;gap:8px;font-size:11px;color:#d6e0da"><span>65%</span><span>3.8G</span><span>94%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="ctrl-btn" onclick="startShow()">Replay</button>
+  <button class="ctrl-btn" onclick="document.documentElement.requestFullscreen()">Fullscreen</button>
+</div>
+
+<script>
+const root = document.documentElement;
+const bar = document.getElementById("sporeBar");
+const callout = document.getElementById("callout");
+const calloutText = document.getElementById("calloutText");
+const volPill = document.getElementById("volPill");
+const volCard = document.getElementById("volCard");
+const volFill = document.getElementById("volFill");
+const volThumb = document.getElementById("volThumb");
+const volText = document.getElementById("volText");
+const volCardVal = document.getElementById("volCardVal");
+const centerIsland = document.getElementById("centerIsland");
+const calCard = document.getElementById("calCard");
+const endSlide = document.getElementById("endSlide");
+
+let timers = [];
+function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+function setAccent(hex, rgb, wpId) {
+  root.style.setProperty("--accent", hex);
+  root.style.setProperty("--accent-rgb", rgb);
+  document.querySelectorAll(".wallpaper").forEach(w => w.classList.remove("active"));
+  document.getElementById(wpId).classList.add("active");
+}
+function showCaption(text) {
+  callout.classList.remove("show");
+  setTimeout(() => { calloutText.textContent = text; callout.classList.add("show"); }, 180);
+}
+function setVolume(pct) {
+  volFill.style.width = pct + "%"; volThumb.style.left = pct + "%";
+  volText.textContent = pct + "%"; volCardVal.textContent = pct + "%";
+}
+function startShow() {
+  timers.forEach(clearTimeout); timers = [];
+  endSlide.classList.remove("active"); bar.classList.remove("visible");
+  volCard.classList.remove("open"); calCard.classList.remove("open");
+  volPill.classList.remove("lit"); centerIsland.classList.remove("lit");
+  callout.classList.remove("show");
+  setAccent("#478061", "71, 128, 97", "wp1"); setVolume(65);
+  at(500, () => { bar.classList.add("visible"); showCaption("Canopy — Minimal GTK3 top bar built from scratch"); });
+  at(3200, () => { setAccent("#7aa2f7", "122, 162, 247", "wp2"); showCaption("Real-time wallpaper accent extraction"); });
+  at(5800, () => { setAccent("#e0af68", "224, 175, 104", "wp3"); });
+  at(8000, () => { setAccent("#478061", "71, 128, 97", "wp1"); volPill.classList.add("lit"); volCard.classList.add("open"); showCaption("Modular tray with scroll-to-adjust audio"); });
+  at(9400, () => setVolume(88));
+  at(11200, () => { volPill.classList.remove("lit"); volCard.classList.remove("open"); centerIsland.classList.add("lit"); calCard.classList.add("open"); showCaption("Center Island — Quick calendar & live clock"); });
+  at(14200, () => { centerIsland.classList.remove("lit"); calCard.classList.remove("open"); callout.classList.remove("show"); });
+  at(15000, () => { endSlide.classList.add("active"); });
+}
+window.addEventListener("load", startShow);
+</script>
+</body>
+</html>

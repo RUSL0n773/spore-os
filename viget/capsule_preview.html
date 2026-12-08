@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>SPORE Command Capsule — Preview</title>
+<style>
+  :root {
+    --accent: #52e098;
+    --accent-border: rgba(82, 224, 152, 0.42);
+    --accent-soft: rgba(82, 224, 152, 0.14);
+    --bg-capsule: rgba(14, 17, 19, 0.94);
+    --text-main: #eef2f0;
+    --text-muted: #7c8b84;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", system-ui, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    height: 100vh;
+    background: radial-gradient(circle at 50% 80%, #152620 0%, #0a0d0f 70%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 14px;
+  }
+
+  /* Сама капсула: жёсткая симметрия и выравнивание строго по вертикальному центру */
+  .capsule {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    padding: 0 12px;
+    gap: 12px;
+    background: var(--bg-capsule);
+    border: 1px solid var(--accent-border);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  }
+
+  /* Левый блок: рабочие столы */
+  .ws-block {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .ws-btn {
+    width: 26px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .ws-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-main);
+  }
+
+  .ws-btn.active {
+    width: 32px;
+    background: var(--accent);
+    color: #08100c;
+    box-shadow: 0 0 12px var(--accent-border);
+  }
+
+  .divider {
+    width: 1px;
+    height: 22px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  /* Центральный блок: приложения + ядро */
+  .apps-block {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .app-btn {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .app-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .app-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Индикатор запущенного приложения снизу */
+  .run-dot {
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .app-btn.running .run-dot {
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  /* Центральная кнопка поиска / лаунчера */
+  .core-launcher {
+    width: 40px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .core-launcher:hover {
+    background: var(--accent);
+    color: #08100c;
+  }
+
+  .core-launcher svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+  }
+
+  /* Правый блок: слот экосистемы / телефона */
+  .eco-btn {
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .eco-btn:hover, .eco-btn.linked {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+  <div class="capsule">
+    <!-- 1. Рабочие столы -->
+    <div class="ws-block">
+      <div class="ws-btn active" onclick="setWs(this)">1</div>
+      <div class="ws-btn" onclick="setWs(this)">2</div>
+      <div class="ws-btn" onclick="setWs(this)">3</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 2. Приложения и Ядро -->
+    <div class="apps-block">
+      <div class="app-btn running" onclick="this.classList.toggle('running')" title="Файлы">
+        <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span class="run-dot"></span>
+      </div>
+
+      <div class="app-btn running" onclick="this.classList.toggle('running')" title="Терминал">
+        <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span class="run-dot"></span>
+      </div>
+
+      <div class="app-btn" onclick="this.classList.toggle('running')" title="Браузер">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span class="run-dot"></span>
+      </div>
+
+      <div class="core-launcher" title="Меню приложений (Rofi)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 3. Слот экосистемы -->
+    <div class="eco-btn" onclick="this.classList.toggle('linked')">
+      <span>☍</span>
+      <span>SPORE Link</span>
+    </div>
+  </div>
+
+<script>
+  function setWs(el) {
+    document.querySelectorAll('.ws-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+</script>
+</body>
+</html>

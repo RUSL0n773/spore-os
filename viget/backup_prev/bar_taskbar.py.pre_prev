@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+import os, json, subprocess, gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Wnck", "3.0")
+from gi.repository import Gtk, Gdk, GdkPixbuf, Wnck, GLib
+from bar_core import ICONS, PIN_FILE, get_accent, load_pixbuf
+
+IGNORE = {"xfdesktop", "plank", "eww", "xfce4-panel", "wrapper-2.0", "xfce4-notifyd", "spore-bar.py"}
+
+class SporeTaskButton(Gtk.EventBox):
+    def __init__(self, taskbar, item):
+        super().__init__()
+        self.tb, self.item = taskbar, item
+        self.hover_a, self.open_a, self.act_a, self.hovered = 0.0, 0.0, 0.0, False
+        self.cur_x, self.target_x, self.drag_dx, self.is_dragging = 0.0, 0.0, 0.0, False
+        self.set_visible_window(True); self.set_app_paintable(True)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        box.set_margin_start(11); box.set_margin_end(11); box.set_valign(Gtk.Align.CENTER)
+        pb = load_pixbuf(item["icon"], 18) or item.get("wnck_icon") or load_pixbuf(f"{ICONS}/dock-apps.svg", 18)
+        if pb and (pb.get_width() != 18 or pb.get_height() != 18):
+            pb = pb.scale_simple(18, 18, GdkPixbuf.InterpType.BILINEAR)
+        box.pack_start(Gtk.Image.new_from_pixbuf(pb) if pb else Gtk.Image(), False, False, 0)
+        self.badge = Gtk.Label(); self.badge.get_style_context().add_class("task-badge")
+        box.pack_start(self.badge, False, False, 0); self.add(box)
+
+        self.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK |
+                        Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
+                        Gdk.EventMask.POINTER_MOTION_MASK)
+        self.connect("draw", self.on_draw)
+        def on_ent(w, e):
+            self.hovered = True
+            if w.get_window(): w.get_window().set_cursor(Gdk.Cursor.new_from_name(w.get_display(), "pointer"))
+        def on_lve(w, e):
+            self.hovered = False
+            if w.get_window(): w.get_window().set_cursor(None)
+        self.connect("enter-notify-event", on_ent)
+        self.connect("leave-notify-event", on_lve)
+        targets = [Gtk.TargetEntry.new("text/uri-list", 0, 0), Gtk.TargetEntry.new("x-special/gnome-icon-list", 0, 1), Gtk.TargetEntry.new("UTF8_STRING", 0, 2), Gtk.TargetEntry.new("STRING", 0, 3)]
+        self.drag_dest_set(Gtk.DestDefaults.ALL, targets, Gdk.DragAction.COPY | Gdk.DragAction.LINK)
+        self.connect("drag-data-received", self.on_btn_drop)
+        self.connect("button-press-event", self.on_press)
+        self.connect("motion-notify-event", self.on_motion)
+        self.connect("button-release-event", self.on_release)
+
+    def on_btn_drop(self, w, ctx, x, y, sel, info, t):
+        from bar_core import parse_desktop_file
+        raw = sel.get_text() or (sel.get_data().decode("utf-8", errors="ignore") if sel.get_data() else "")
+        open("/tmp/spore-dnd.log", "a").write(f"DROP info={info} uris={sel.get_uris()} raw={repr(raw)}\n")
+        for u in (sel.get_uris() or [raw]):
+            parsed = parse_desktop_file(u)
+            if parsed: GLib.idle_add(self.tb.add_pin, parsed)
+
+    def get_w(self):
+        return 54 if len(self.item.get("wins", [])) > 1 else 42
+
+    def on_draw(self, widget, cr):
+        w, h = self.get_w(), 30
+        _, (r, g, b) = self.tb.accent
+        if self.act_a > 0.01: cr.set_source_rgba(r, g, b, 0.16 * self.act_a); cr.rectangle(0, 0, w, h); cr.fill()
+        elif self.open_a > 0.01: cr.set_source_rgba(1, 1, 1, 0.04 * self.open_a); cr.rectangle(0, 0, w, h); cr.fill()
+        if self.hover_a > 0.01 or self.is_dragging:
+            cr.set_source_rgba(1, 1, 1, 0.16 if self.is_dragging else 0.10 * self.hover_a)
+            cr.rectangle(0, 0, w, h); cr.fill()
+        cr.set_source_rgba(1, 1, 1, 0.08); cr.rectangle(w - 1, 0, 1, h); cr.fill()
+        if self.open_a > 0.01 or self.act_a > 0.01:
+            prog = max(self.open_a, self.act_a); lw = (w - 4) * prog
+            cr.set_source_rgba(r, g, b, self.act_a) if self.act_a > 0.05 else cr.set_source_rgba(1, 1, 1, 0.35 * self.open_a)
+            cr.rectangle((w - lw) / 2.0, h - 2, lw, 2); cr.fill()
+        return False
+
+    def on_press(self, w, ev):
+        if ev.button == 1:
+            self.press_x = ev.x_root; self.drag_dx = 0.0; self.is_dragging = False
+            self.tb.bring_to_front(self)
+            seat = Gdk.Display.get_default().get_default_seat()
+            if seat and self.get_window():
+                seat.grab(self.get_window(), Gdk.SeatCapabilities.POINTER, False, None, ev, None, None)
+        elif ev.button == 3:
+            self.tb.show_context_menu(self.item, ev)
+
+    def on_motion(self, w, ev):
+        if not (ev.state & Gdk.ModifierType.BUTTON1_MASK): return
+        dx = ev.x_root - getattr(self, "press_x", ev.x_root)
+        if abs(dx) > 5: self.is_dragging = True
+        if self.is_dragging:
+            self.drag_dx = dx
+            wb = self.get_w()
+            if dx > wb * 0.55 and self.tb.step_move(self.item["id"], 1):
+                self.press_x += wb; self.drag_dx -= wb
+            elif dx < -wb * 0.55 and self.tb.step_move(self.item["id"], -1):
+                self.press_x -= wb; self.drag_dx += wb
+
+    def on_release(self, w, ev):
+        if ev.button == 1:
+            seat = Gdk.Display.get_default().get_default_seat()
+            if seat: seat.ungrab()
+            was_drag = self.is_dragging
+            self.is_dragging = False; self.drag_dx = 0.0
+            if was_drag: self.tb.save_pins()
+            else: self.tb.activate_item(self.item)
+
+class SporeTaskbar(Gtk.Fixed):
+    def __init__(self):
+        super().__init__()
+        self.accent = get_accent()
+        self.pins = json.load(open(PIN_FILE)) if os.path.exists(PIN_FILE) else []
+        self.buttons, self.order, self.cycle_idx = {}, [], {}
+        self.screen = Wnck.Screen.get_default()
+        self.screen.force_update()
+        for sig in ("window-opened", "window-closed", "active-window-changed", "active-workspace-changed"):
+            self.screen.connect(sig, lambda *a: self.sync())
+        self.sync()
+        GLib.timeout_add(16, self.tick_anim)
+
+    def bring_to_front(self, btn):
+        x = int(round(btn.cur_x))
+        self.remove(btn)
+        self.put(btn, x, 0)
+        if btn.get_window(): btn.get_window().raise_()
+
+    def save_pins(self):
+        json.dump(self.pins, open(PIN_FILE, "w"), indent=2, ensure_ascii=False)
+
+    def add_pin(self, item):
+        if not any(p["id"] == item["id"] for p in self.pins):
+            self.pins.append(item); self.save_pins(); self.sync(); self.queue_resize(); self.queue_draw()
+        return False
+
+    def step_move(self, app_id, direction):
+        ids = [p["id"] for p in self.pins]
+        if app_id not in ids: return False
+        i = ids.index(app_id); j = i + direction
+        if 0 <= j < len(self.pins):
+            self.pins[i], self.pins[j] = self.pins[j], self.pins[i]
+            self.sync(); return True
+        return False
+
+    def activate_item(self, item):
+        wins = item.get("wins", [])
+        if not wins: subprocess.Popen(item["cmd"], shell=True, start_new_session=True)
+        elif len(wins) == 1: wins[0].minimize() if wins[0].is_active() else wins[0].activate(Gtk.get_current_event_time())
+        else:
+            idx = (self.cycle_idx.get(item["id"], -1) + 1) % len(wins)
+            self.cycle_idx[item["id"]] = idx; wins[idx].activate(Gtk.get_current_event_time())
+
+    def show_context_menu(self, item, ev):
+        menu = Gtk.Menu()
+        is_pin = any(p["id"] == item["id"] for p in self.pins)
+        mi_pin = Gtk.MenuItem(label="Открепить от панели" if is_pin else "Закрепить на панели")
+        mi_pin.connect("activate", lambda *a: self.toggle_pin(item, is_pin))
+        menu.append(mi_pin)
+        if item.get("wins"):
+            mi_cls = Gtk.MenuItem(label="Закрыть все окна")
+            mi_cls.connect("activate", lambda *a: [w.close(Gtk.get_current_event_time()) for w in item["wins"]])
+            menu.append(mi_cls)
+        menu.show_all(); menu.popup_at_pointer(ev)
+
+    def toggle_pin(self, item, is_pin):
+        if is_pin: self.pins = [p for p in self.pins if p["id"] != item["id"]]
+        else: self.pins.append({"id": item["id"], "name": item["name"], "classes": [item["id"]], "cmd": item["cmd"], "icon": item["icon"]})
+        self.save_pins(); self.sync()
+
+    def sync(self):
+        act_w = self.screen.get_active_window()
+        all_wins = [w for w in self.screen.get_windows() if not w.is_skip_tasklist()]
+        used, items = set(), []
+        for p in self.pins:
+            m = [w for w in all_wins if any(c in (w.get_class_group_name() or "").lower() or c in (w.get_class_instance_name() or "").lower() for c in p["classes"])]
+            for w in m: used.add(w.get_xid())
+            items.append({**p, "wins": m, "active": any(w == act_w for w in m)})
+        extra = {}
+        for w in all_wins:
+            if w.get_xid() in used: continue
+            cls = (w.get_class_instance_name() or w.get_class_group_name() or "app").lower()
+            if cls in IGNORE or cls.startswith("wrapper"): continue
+            if cls not in extra:
+                extra[cls] = {"id": cls, "name": cls.capitalize(), "classes": [cls], "cmd": f"{cls} &", "icon": cls, "wnck_icon": w.get_mini_icon(), "wins": [], "active": False}
+            extra[cls]["wins"].append(w)
+            if w == act_w: extra[cls]["active"] = True
+        items.extend(extra.values())
+        self.order = [it["id"] for it in items]
+        for old_id in list(self.buttons.keys()):
+            if old_id not in self.order: self.remove(self.buttons.pop(old_id))
+        x_acc = 0
+        for it in items:
+            btn = self.buttons.get(it["id"])
+            if not btn:
+                btn = SporeTaskButton(self, it); btn.cur_x = float(x_acc)
+                self.buttons[it["id"]] = btn; self.put(btn, x_acc, 0)
+            btn.item = it; btn.target_x = float(x_acc)
+            wb = btn.get_w(); btn.set_size_request(wb, 30)
+            cnt = len(it["wins"]); btn.badge.set_text(str(cnt) if cnt > 1 else "")
+            x_acc += wb
+        self.set_size_request(max(x_acc, 40), 30)
+        self.show_all()
+        for btn in self.buttons.values(): btn.badge.set_visible(len(btn.item["wins"]) > 1)
+
+    def tick_anim(self):
+        for btn in self.buttons.values():
+            btn.open_a += ((1.0 if btn.item["wins"] else 0.0) - btn.open_a) * 0.22
+            btn.act_a += ((1.0 if btn.item["active"] else 0.0) - btn.act_a) * 0.22
+            btn.hover_a += ((1.0 if getattr(btn, "hovered", False) else 0.0) - btn.hover_a) * 0.28
+            if btn.is_dragging:
+                max_x = max(0.0, (self.get_toplevel().get_allocated_width() / 2.0) - 135.0 - btn.get_w())
+                btn.cur_x = max(0.0, min(max_x, btn.target_x + btn.drag_dx))
+            else:
+                btn.cur_x += (btn.target_x - btn.cur_x) * 0.26
+            self.move(btn, int(round(btn.cur_x)), 0)
+            btn.queue_draw()
+        return True

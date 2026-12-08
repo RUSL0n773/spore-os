@@ -1,0 +1,50 @@
+{
+  "$schema": "https://github.com",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/fastfetch/spore-logo.txt",
+    "color": {
+      "1": "light_green",
+      "2": "white"
+    },
+    "padding": {
+      "top": 1,
+      "right": 3
+    }
+  },
+  "display": {
+    "separator": " ▸ ",
+    "color": {
+      "keys": "light_green",
+      "title": "light_green"
+    }
+  },
+  "modules": [
+    "title",
+    "separator",
+    {
+      "type": "custom",
+      "key": "OS",
+      "format": "SPORE OS v0.0.1 (Void Linux x86_64)"
+    },
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    {
+      "type": "custom",
+      "key": "DE / WM",
+      "format": "SPORE Desktop (XFCE4 + Xfwm4 + Picom)"
+    },
+    "theme",
+    "icons",
+    "terminal",
+    "cpu",
+    "gpu",
+    "memory",
+    "break",
+    "colors"
+  ]
+}

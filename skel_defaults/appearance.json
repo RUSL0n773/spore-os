@@ -1,0 +1,11 @@
+{
+  "profile_mode": "standard",
+  "preset": "void-green",
+  "ui_theme": "dark",
+  "ui_sync_wall": true,
+  "ui_day_time": "08:00",
+  "ui_night_time": "20:00",
+  "icon_theme": "spore",
+  "cursor_theme": "spore",
+  "cursor_color": "#ffffff"
+}

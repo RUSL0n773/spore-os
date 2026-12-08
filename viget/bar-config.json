@@ -1,0 +1,29 @@
+{
+  "color_mode": "auto",
+  "custom_color": "#478061",
+  "bar_opacity": 0.65,
+  "bar_tint": "auto",
+  "right_order": [
+    "bt",
+    "vol",
+    "wifi",
+    "bat",
+    "ram"
+  ],
+  "show_text": {
+    "vol": true,
+    "bt": true,
+    "wifi": true,
+    "ram": true,
+    "bat": true
+  },
+  "preset": "standard",
+  "center_island": false,
+  "enabled_widgets": {
+    "bt": true,
+    "vol": true,
+    "wifi": true,
+    "bat": true,
+    "ram": true
+  }
+}

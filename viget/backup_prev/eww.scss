@@ -1,0 +1,39 @@
+@import "auto-theme.scss";
+
+* { all: unset; font-family: "Inter", "Cantarell", "Sans"; font-size: 12px; }
+
+.bar { background-color: rgba(14, 16, 18, 0.88); border-bottom: 1.5px solid $accent-border; padding: 0 6px 0 10px; color: #eef2f0; }
+.brand { padding: 2px 8px; border-radius: 6px; }
+.brand:hover { background-color: $accent-soft; }
+.sep { color: rgba(255, 255, 255, 0.14); padding: 0 4px; }
+.active-app { color: #ffffff; font-weight: 700; padding: 2px 8px; }
+.menu-item { color: #aeb8b3; padding: 2px 8px; border-radius: 6px; }
+.menu-item:hover { background-color: rgba(255, 255, 255, 0.08); color: $accent; }
+.date { color: #aeb8b3; font-weight: 500; }
+.clock-divider { color: $accent; font-weight: bold; }
+.clock { color: #ffffff; font-weight: 700; }
+.systray { padding: 0 6px; }
+.tray-pill { color: #d6e0da; padding: 2px 7px; border-radius: 6px; }
+.tray-pill:hover { background-color: rgba(255, 255, 255, 0.09); color: #ffffff; }
+.show-desktop { min-width: 8px; min-height: 20px; margin-left: 6px; border-left: 1px solid rgba(255, 255, 255, 0.22); background-color: rgba(255, 255, 255, 0.04); }
+.show-desktop:hover { background-color: $accent-soft; border-left: 1.5px solid $accent; }
+
+.settings-card { background-color: rgba(14, 16, 18, 0.96); border: 1px solid $accent-border; border-radius: 12px; padding: 14px; color: #eef2f0; }
+.set-title { color: $accent; font-weight: 800; font-size: 12px; }
+.set-close { color: #8a9992; padding: 2px 6px; border-radius: 5px; }
+.set-close:hover { background-color: rgba(239, 68, 68, 0.2); color: #ef4444; }
+.set-subtitle { color: #8a9992; font-size: 11px; }
+.set-row { background-color: rgba(255, 255, 255, 0.04); padding: 5px 8px; border-radius: 8px; }
+.set-btn { background-color: rgba(255, 255, 255, 0.08); padding: 3px 8px; border-radius: 6px; font-size: 11px; }
+.set-btn.active, .set-btn:hover { background-color: $accent-soft; color: $accent; }
+.set-arrow { background-color: rgba(255, 255, 255, 0.06); padding: 3px 7px; border-radius: 6px; }
+.color-dot { min-width: 18px; min-height: 18px; border-radius: 9px; }
+
+.menu-search-btn { background-color: $accent-soft; border: 1px solid $accent-border; color: $accent; padding: 6px 10px; border-radius: 8px; font-weight: 600; }
+.menu-search-btn:hover { background-color: $accent; color: #08100c; }
+.menu-list-item { padding: 6px 10px; border-radius: 7px; color: #d6e0da; }
+.menu-list-item:hover { background-color: rgba(255, 255, 255, 0.08); color: #ffffff; }
+.power-row { margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.pwr-btn { background-color: rgba(255, 255, 255, 0.06); padding: 5px 4px; border-radius: 6px; font-size: 11px; font-weight: 600; color: #aeb8b3; }
+.pwr-btn:hover { background-color: rgba(255, 255, 255, 0.14); color: #ffffff; }
+.pwr-btn.danger:hover { background-color: rgba(239, 68, 68, 0.25); color: #ef4444; }

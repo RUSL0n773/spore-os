@@ -1,0 +1,782 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from derive import BASE_16_COLORS, derive_theme, is_valid_hex
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+THEMES_DIR = PROJECT_ROOT / "themes"
+TEMPLATES_DIR = PROJECT_ROOT / "icons" / "templates"
+WALLPAPER_TEMPLATE = PROJECT_ROOT / "wallpapers" / "wallpaper.svg"
+
+CONFIG_DIR = Path.home() / ".config" / "spore"
+THEME_FILE = CONFIG_DIR / "theme.json"
+BACKUP_FILE = CONFIG_DIR / "theme.json.bak"
+
+CACHE_DIR = Path.home() / ".cache" / "spore"
+WALLPAPER_OUT = CACHE_DIR / "wallpaper.png"
+
+ICON_THEME_DIR = Path.home() / ".local" / "share" / "icons" / "spore"
+TARGET_PLACES_DIR = ICON_THEME_DIR / "scalable" / "places"
+ICON_SIZES = ("16x16", "24x24", "32x32", "48x48", "64x64")
+
+DEFAULT_WINDOW_BUTTONS = {
+    "close": "#e06c75",
+    "minimize": "#e5c07b",
+    "maximize": "#98c379",
+}
+
+DEFAULT_FONTS = {
+    "ui": "",
+    "mono": "",
+    "display": "",
+}
+
+
+def is_strict_int(value: object) -> bool:
+    return type(value) is int
+
+
+def is_hex_str(value: object) -> bool:
+    return isinstance(value, str) and is_valid_hex(value)
+
+
+def load_json_safe(path: Path) -> dict | None:
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def recolor_svg(svg_text: str, front_hex: str, back_hex: str) -> str:
+    def replace_fill(tag_match: re.Match, new_hex: str) -> str:
+        tag = tag_match.group(0)
+        if 'fill="' in tag:
+            return re.sub(r'fill="#[0-9a-fA-F]{6}"', f'fill="{new_hex}"', tag)
+        if tag.endswith("/>"):
+            return tag[:-2] + f' fill="{new_hex}"/>'
+        return tag.replace(">", f' fill="{new_hex}">', 1)
+
+    svg_text = re.sub(
+        r'<[^>]*\bid="folder-back"[^>]*>',
+        lambda m: replace_fill(m, back_hex),
+        svg_text,
+    )
+    svg_text = re.sub(
+        r'<[^>]*\bid="folder-front"[^>]*>',
+        lambda m: replace_fill(m, front_hex),
+        svg_text,
+    )
+    return svg_text
+
+
+def render_icons(front_hex: str, back_hex: str) -> None:
+    if not TEMPLATES_DIR.exists():
+        print(f"[warn] Папка шаблонов не найдена: {TEMPLATES_DIR}", file=sys.stderr)
+        return
+
+    TARGET_PLACES_DIR.mkdir(parents=True, exist_ok=True)
+    rendered_names: list[str] = []
+
+    for tpl_path in TEMPLATES_DIR.glob("*.svg"):
+        svg_text = recolor_svg(tpl_path.read_text(encoding="utf-8"), front_hex, back_hex)
+        out_path = TARGET_PLACES_DIR / tpl_path.name
+        tmp_svg = out_path.with_suffix(".svg.tmp")
+        tmp_svg.write_text(svg_text, encoding="utf-8")
+        os.replace(tmp_svg, out_path)
+        rendered_names.append(tpl_path.name)
+
+    inode_link = TARGET_PLACES_DIR / "inode-directory.svg"
+    if (TARGET_PLACES_DIR / "folder.svg").exists() and not inode_link.exists() and not inode_link.is_symlink():
+        os.symlink("folder.svg", inode_link)
+    if inode_link.exists() or inode_link.is_symlink():
+        rendered_names.append("inode-directory.svg")
+
+    for sz in ICON_SIZES:
+        sz_dir = ICON_THEME_DIR / sz / "places"
+        sz_dir.mkdir(parents=True, exist_ok=True)
+        for name in set(rendered_names):
+            link_path = sz_dir / name
+            if not link_path.exists() and not link_path.is_symlink():
+                os.symlink(f"../../scalable/places/{name}", link_path)
+
+    index_file = ICON_THEME_DIR / "index.theme"
+    if not index_file.exists():
+        dirs = ",".join([f"{s}/places" for s in ICON_SIZES] + ["scalable/places"])
+        sections = "\n\n".join(
+            f"[{s}/places]\nSize={s.split('x')[0]}\nContext=Places\nType=Scalable\nMinSize=16\nMaxSize=256"
+            for s in ICON_SIZES
+        )
+        index_file.write_text(
+            f"[Icon Theme]\nName=spore\nComment=SPORE OS Dynamic Icons\nInherits=Adwaita,hicolor\n"
+            f"Directories={dirs}\n\n{sections}\n\n"
+            f"[scalable/places]\nSize=64\nContext=Places\nType=Scalable\nMinSize=16\nMaxSize=256\n",
+            encoding="utf-8",
+        )
+
+    subprocess.run([sys.executable, "/home/rusl0n/spore/icons/sync_icons.py"], check=False)
+
+    cache_f = ICON_THEME_DIR / "icon-theme.cache"
+    if cache_f.exists():
+        cache_f.unlink(missing_ok=True)
+    if shutil.which("gtk-update-icon-cache"):
+        subprocess.run(
+            ["gtk-update-icon-cache", "-f", "-t", str(ICON_THEME_DIR)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    if shutil.which("xfconf-query"):
+        subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-s", "Adwaita"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-s", "spore"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def render_wallpaper(mid_hex: str, highlight_hex: str, rev: int = 0) -> None:
+    if not WALLPAPER_TEMPLATE.exists():
+        print(f"[warn] Шаблон обоев не найден: {WALLPAPER_TEMPLATE}", file=sys.stderr)
+        return
+
+    svg_text = WALLPAPER_TEMPLATE.read_text(encoding="utf-8")
+    svg_text = svg_text.replace('stop-color="#b8b8b8"', f'stop-color="{mid_hex}"')
+    svg_text = svg_text.replace('stop-color="#ffffff"', f'stop-color="{highlight_hex}"')
+
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_svg = CACHE_DIR / "wallpaper.tmp.svg"
+    tmp_png = CACHE_DIR / "wallpaper.tmp.png"
+    tmp_svg.write_text(svg_text, encoding="utf-8")
+
+    if shutil.which("rsvg-convert"):
+        subprocess.run(
+            ["rsvg-convert", "-w", "1920", "-h", "1080", str(tmp_svg), "-o", str(tmp_png)],
+            check=False,
+        )
+        if tmp_png.exists():
+            os.replace(tmp_png, WALLPAPER_OUT)
+    else:
+        print("[warn] Утилита rsvg-convert не найдена (установи пакет librsvg)", file=sys.stderr)
+
+    tmp_svg.unlink(missing_ok=True)
+
+    if not WALLPAPER_OUT.exists():
+        return
+    wp_target = CACHE_DIR / f"wallpaper_{rev}.png"
+    shutil.copy2(WALLPAPER_OUT, wp_target)
+    for old_wp in CACHE_DIR.glob("wallpaper_*.png"):
+        if old_wp != wp_target:
+            old_wp.unlink(missing_ok=True)
+
+    if shutil.which("awesome-client"):
+        lua_cmd = (
+            f'local gears = require("gears"); '
+            f'for s in screen do gears.wallpaper.maximized("{WALLPAPER_OUT}", s) end'
+        )
+        subprocess.run(["awesome-client", lua_cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    if shutil.which("xfconf-query"):
+        res = subprocess.run(
+            ["xfconf-query", "-c", "xfce4-desktop", "-l"],
+            capture_output=True, text=True
+        )
+        for prop in res.stdout.splitlines():
+            if prop.endswith("/last-image"):
+                subprocess.run(
+                    ["xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", str(wp_target)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                )
+    if shutil.which("xfdesktop"):
+        subprocess.run(["xfdesktop", "--quit"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["xfdesktop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    if shutil.which("feh"):
+        subprocess.run(["feh", "--bg-fill", str(wp_target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+CURSORS_SRC_DIR = PROJECT_ROOT / "full cursor"
+TARGET_CURSORS_DIR = ICON_THEME_DIR / "cursors"
+
+CURSOR_ALIASES = {
+    "left_ptr": ["default", "arrow", "top_left_arrow", "0876e1c15ff2fc01f906f1c363074c0f"],
+    "pointer": [
+        "hand", "hand1", "hand2", "pointing_hand",
+        "9d800788f1b08800ae810202380a0822", "e29285e634086352946a0e7090d73106",
+    ],
+    "text": ["xterm", "ibeam"],
+    "vertical-text": ["048008013003cff3c00c801001200000"],
+    "wait": ["watch", "busy"],
+    "progress": [
+        "left_ptr_watch", "half-busy",
+        "08e8e1c95fe2fc01f976f1e063a24ccd", "3ecb610c1bf2410f44200f48c40d3599",
+        "00000000000000020006000e7e9ffc3f",
+    ],
+    "grab": ["openhand", "5aca4d189052212118709018842178c0"],
+    "grabbing": [
+        "closedhand", "dnd-none", "dnd-move",
+        "208530c400c041818281048008011002", "9081237383d90e509aa00f00170e968f",
+        "fcf21c00b30f7e3f83fe0dfd12e71cff", "4498f0e0c1937ffe01fd06f973665830",
+    ],
+    "move": ["fleur", "all-scroll", "size_all"],
+    "copy": ["dnd-copy", "1081e37283d90000800003c07f3ef6bf", "6407b0e94181790501fd1e167b474872"],
+    "alias": ["dnd-link", "link", "3085a0e285430894940527032f8b26df", "640fb0e74195791501fd1ed57b41487f"],
+    "context-menu": ["08ffe1cb5fe6fc01f906f1c063814ccf"],
+    "not-allowed": ["crossed_circle", "no-drop", "forbidden", "03b6e0fcb3499374a867c041f52298f0"],
+    "help": ["question_arrow", "whats_this", "d9ce0ab605698f320427677b458ad60b", "5c6cd98b3f3ebcb1f9c7f1c204630408"],
+    "crosshair": ["cross", "tcross"],
+    "cell": ["plus"],
+    "zoom-in": ["f41c0e382c94c0958e07017e42b00462"],
+    "zoom-out": ["f41c0e382c97c0938e07017e42b00462"],
+    "ew-resize": ["e-resize", "w-resize", "sb_h_double_arrow", "h_double_arrow", "left_side", "right_side", "size_hor", "028006030e0e7ebffc7f7070c0600140"],
+    "ns-resize": ["n-resize", "s-resize", "sb_v_double_arrow", "v_double_arrow", "top_side", "bottom_side", "size_ver", "00008160000006810000408080010102"],
+    "col-resize": ["split_h", "14fef782d02440884392942c11205230"],
+    "row-resize": ["split_v", "2870a09082c103050810ffdffffe0204"],
+    "nwse-resize": ["nw-resize", "se-resize", "size_fdiag", "bd_double_arrow", "top_left_corner", "bottom_right_corner", "c7088f0f3e6c8088236ef8e1e3e70000"],
+    "nesw-resize": ["ne-resize", "sw-resize", "size_bdiag", "fd_double_arrow", "top_right_corner", "bottom_left_corner", "fcf1c3c7cd4491d801f1e1c78f100000"],
+    "pencil": ["draft"],
+}
+
+
+def resolve_cursor_svg(folder: Path, png_name: str) -> Path | None:
+    stem = Path(png_name).stem
+    base = re.sub(r"_\d+$", "", stem)
+    if re.fullmatch(r"f\d+", base):
+        cand = folder / f"frame{base.lstrip('f')}.svg"
+        if cand.exists():
+            return cand
+    if base == "left_ptr" and (folder / "cursor.svg").exists():
+        return folder / "cursor.svg"
+    for cand in (folder / f"{base}.svg", folder / f"{folder.name}.svg"):
+        if cand.exists():
+            return cand
+    return None
+
+
+def recolor_cursor_svg(svg_text: str, accent_hex: str) -> str:
+    svg_text = re.sub(
+        r'(fill|stroke)\s*=\s*"(?:#fff(?:fff)?|white)"',
+        rf'\1="{accent_hex}"',
+        svg_text,
+        flags=re.IGNORECASE,
+    )
+    svg_text = re.sub(
+        r'(fill|stroke)\s*:\s*(?:#fff(?:fff)?|white)\b',
+        rf'\1:{accent_hex}',
+        svg_text,
+        flags=re.IGNORECASE,
+    )
+    return svg_text
+
+
+
+    custom_trash = Path("/home/rusl0n/spore/icons/trash")
+    if custom_trash.exists():
+        for sub in ["scalable/places", "16x16/places", "24x24/places", "32x32/places", "48x48/places", "64x64/places"]:
+            dst_sub = TARGET_ICONS_DIR / sub
+            dst_sub.mkdir(parents=True, exist_ok=True)
+            for svg_f in custom_trash.glob("*.svg"):
+                shutil.copy2(svg_f, dst_sub / svg_f.name)
+
+
+    subprocess.run([sys.executable, "/home/rusl0n/spore/icons/sync_icons.py"], check=False)
+
+def render_cursors(accent_hex: str) -> None:
+    if not CURSORS_SRC_DIR.exists():
+        return
+    if not shutil.which("rsvg-convert") or not shutil.which("xcursorgen"):
+        print("[warn] Для сборки курсоров нужны rsvg-convert и xcursorgen", file=sys.stderr)
+        return
+
+    TARGET_CURSORS_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="spore_cur_") as tmp_str:
+        tmp_root = Path(tmp_str)
+        for cur_cfg in sorted(CURSORS_SRC_DIR.rglob("*.cursor")):
+            folder = cur_cfg.parent
+            out_name = cur_cfg.stem
+            work_dir = tmp_root / out_name
+            work_dir.mkdir(parents=True, exist_ok=True)
+
+            rendered_pngs: dict[str, Path] = {}
+            new_lines: list[str] = []
+            for raw_line in cur_cfg.read_text(encoding="utf-8").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split()
+                if len(parts) < 4:
+                    continue
+                size, _hx, _hy, png_name, *_rest = parts
+                if png_name not in rendered_pngs:
+                    svg_src = resolve_cursor_svg(folder, png_name)
+                    if not svg_src:
+                        continue
+                    colored_svg = recolor_cursor_svg(svg_src.read_text(encoding="utf-8"), accent_hex)
+                    tmp_svg = work_dir / f"{Path(png_name).stem}.svg"
+                    tmp_png = work_dir / png_name
+                    tmp_svg.write_text(colored_svg, encoding="utf-8")
+                    subprocess.run(
+                        ["rsvg-convert", "-w", size, "-h", size, str(tmp_svg), "-o", str(tmp_png)],
+                        check=False,
+                    )
+                    if tmp_png.exists():
+                        rendered_pngs[png_name] = tmp_png
+                if png_name in rendered_pngs:
+                    new_lines.append(line)
+
+            if not new_lines:
+                continue
+
+            tmp_cfg = work_dir / cur_cfg.name
+            tmp_out = work_dir / out_name
+            tmp_cfg.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+            subprocess.run(
+                ["xcursorgen", "-p", str(work_dir), str(tmp_cfg), str(tmp_out)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if tmp_out.exists():
+                shutil.move(str(tmp_out), str(TARGET_CURSORS_DIR / out_name))
+                for alias in CURSOR_ALIASES.get(out_name, []):
+                    alias_path = TARGET_CURSORS_DIR / alias
+                    if alias_path.exists() or alias_path.is_symlink():
+                        alias_path.unlink()
+                    os.symlink(out_name, alias_path)
+
+    if shutil.which("xfconf-query"):
+        subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Gtk/CursorThemeName", "-s", "Adwaita"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Gtk/CursorThemeName", "-s", "spore"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+GTK3_CSS_FILE = Path.home() / ".config" / "gtk-3.0" / "gtk.css"
+
+
+
+try:
+    import sys as _sys
+    for _ip in ("/home/rusl0n/spore/icons", "/opt/spore/icons"):
+        if _ip not in _sys.path:
+            _sys.path.insert(0, _ip)
+    from ensure_icons import fix_icons as _fix_icons
+    _fix_icons(force=True)
+except Exception:
+    pass
+
+def render_gtk_css(accent_hex: str) -> None:
+    GTK3_CSS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    block = (
+        "/* SPORE-THEME-START */\n"
+        f"@define-color spore_accent {accent_hex};\n"
+        f"@define-color theme_selected_bg_color {accent_hex};\n"
+        "@define-color theme_selected_fg_color #0b0e11;\n"
+        f"@define-color theme_unfocused_selected_bg_color {accent_hex};\n"
+        "@define-color theme_unfocused_selected_fg_color #0b0e11;\n"
+        f"@define-color selected_bg_color {accent_hex};\n"
+        "@define-color selected_fg_color #0b0e11;\n\n"
+        "window.xfdesktop-window XfdesktopIconView.view,\n"
+        "XfdesktopIconView.view .label,\n"
+        "XfdesktopIconView .label {\n"
+        "    background-color: transparent;\n"
+        "    background-image: none;\n"
+        "    box-shadow: none;\n"
+        "    border: none;\n"
+        "    font-family: \"IBM Plex Sans\", sans-serif;\n"
+        "    font-size: 13px;\n"
+        "    font-weight: 500;\n"
+        "    letter-spacing: 0.25px;\n"
+        "    color: #ffffff;\n"
+        "    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);\n"
+        "}\n\n"
+        "window.xfdesktop-window XfdesktopIconView.view .rubberband,\n"
+        "XfdesktopIconView.view rubberband,\n"
+        "XfdesktopIconView.view .rubberband,\n"
+        "XfdesktopIconView.rubberband,\n"
+        "ExoIconView.view .rubberband,\n"
+        "ExoIconView rubberband,\n"
+        "ExoIconView.view.rubberband,\n"
+        "ExoIconView.rubberband,\n"
+        "XfdesktopIconView.view.rubberband,\n"
+        "window.thunar ExoIconView.view.rubberband,\n"
+        ".view .rubberband,\n"
+        ".rubberband,\n"
+        "rubberband {\n"
+        f"    background-color: alpha({accent_hex}, 0.28);\n"
+        f"    border: 1px solid {accent_hex};\n"
+        "}\n\n"
+        "window.xfdesktop-window XfdesktopIconView.view:selected,\n"
+        "window.xfdesktop-window XfdesktopIconView.view:selected:focus,\n"
+        "window.xfdesktop-window XfdesktopIconView.view:selected:backdrop,\n"
+        "XfdesktopIconView.view:selected,\n"
+        "XfdesktopIconView.view:selected:focus,\n"
+        "XfdesktopIconView.view:selected:backdrop,\n"
+        "XfdesktopIconView:selected,\n"
+        "XfdesktopIconView:selected:focus,\n"
+        "XfdesktopIconView:selected:backdrop,\n"
+        "XfdesktopIconView.view:active,\n"
+        "XfdesktopIconView .label:selected,\n"
+        "XfdesktopIconView .label:selected:backdrop,\n"
+        "XfdesktopIconView .label:active,\n"
+        "window.thunar.thunar ExoIconView.view:selected,\n"
+        "window.thunar.thunar ExoIconView.view:selected:focus,\n"
+        "window.thunar.thunar ExoIconView.view:selected:backdrop,\n"
+        "window.thunar.thunar ExoIconView:selected,\n"
+        "window.thunar.thunar treeview.view:selected,\n"
+        "window.thunar.thunar treeview.view:selected:focus,\n"
+        "window.thunar.thunar .view:selected,\n"
+        "window.thunar.thunar .view selection,\n"
+        "window.thunar ExoIconView.view:selected,\n""window.thunar ExoIconView.view:selected:focus,\n""window.thunar ExoIconView.view:selected:backdrop,\n""window.thunar iconview.view:selected,\n""window.thunar iconview.view:selected:focus,\n""window.thunar iconview:selected,\n""window.thunar treeview.view:selected,\n""window.thunar treeview.view:selected:focus,\n""window.thunar treeview.view:selected:backdrop,\n""window.thunar cell:selected,\n""window.thunar cell:selected:focus,\n""window.thunar .view:selected,\n""window.thunar .view:selected:focus,\n""window.thunar .view:selected:backdrop,\n""window.thunar .view selection,\n"".thunar .standard-view.frame widget.view:selected,\n"".thunar .standard-view.frame widget.view:selected:focus,\n"".thunar .standard-view.frame widget.view:selected:backdrop,\n"".thunar .standard-view.frame treeview.view:selected,\n"".thunar .standard-view.frame treeview.view:selected:focus,\n"".thunar .sidebar .view *:selected,\n""ExoIconView.view:selected,\n"
+        "ExoIconView.view cell:selected,\n"
+        "window.thunar ExoIconView.view cell:selected,\n"
+        "ExoIconView.view:selected:focus,\n"
+        "ExoIconView:selected,\n""ExoIconView:selected:focus,\n""ExoIconView:selected:backdrop,\n""ExoIconView.view:selected:backdrop,\n"
+        "iconview:selected,\n"
+        "iconview:selected:focus,\n"
+        "treeview.view:selected,\n"
+        "treeview.view:selected:focus,\n"
+        "row:selected,\n"
+        "row:selected:focus,\n"
+        ".view:selected,\n"
+        ".view:selected:focus,\n"
+        ".view:selected:backdrop,\n"
+        ".view selection,\n"
+        ".view selection:focus,\n"
+        "selection,\n"
+        "*:selected,\n"
+        "*:selected:focus,\n"
+        "*:selected:backdrop {\n"
+        "    background-image: none;\n"
+        f"    background-color: {accent_hex};\n"
+        "    color: #0b0e11;\n"
+        "}\n\n"
+        "progressbar progress,\n"
+        "scale highlight,\n"
+        "checkbutton check:checked,\n"
+        "radiobutton radio:checked {\n"
+        "    background-image: none;\n"
+        f"    background-color: {accent_hex};\n"
+        f"    border-color: {accent_hex};\n"
+        "}\n"
+        "/* SPORE-THEME-END */\n"
+    )
+    existing = GTK3_CSS_FILE.read_text(encoding="utf-8") if GTK3_CSS_FILE.exists() else ""
+    s_tag = "/* SPORE-THEME-START */"
+    e_tag = "/* SPORE-THEME-END */"
+    if s_tag in existing and e_tag in existing:
+        existing = existing[:existing.index(s_tag)] + existing[existing.index(e_tag) + len(e_tag):]
+    existing = existing.strip()
+    GTK3_CSS_FILE.write_text((existing + "\n\n" if existing else "") + block, encoding="utf-8")
+    spore_a_css = Path.home() / ".local" / "share" / "themes" / "spore-a" / "gtk-3.0" / "gtk.css"
+    spore_a_css.parent.mkdir(parents=True, exist_ok=True)
+    adw_imp = '@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");\n\n'
+    spore_a_css.write_text(adw_imp + block, encoding="utf-8")
+    if shutil.which("xfconf-query"):
+        subprocess.run(["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName", "-s", "Adwaita-dark"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName", "-s", "spore-a"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    try:
+        from pathlib import Path as _P
+        term_rc = _P.home() / ".config/xfce4/terminal/terminalrc"
+        term_rc.parent.mkdir(parents=True, exist_ok=True)
+        lines = term_rc.read_text(encoding="utf-8").splitlines() if term_rc.exists() else ["[Configuration]"]
+        if not any(l.strip() == "[Configuration]" for l in lines):
+            lines.insert(0, "[Configuration]")
+        new_lines = []
+        has_use = False
+        has_col = False
+        for l in lines:
+            s = l.strip()
+            if s.startswith("ColorSelectionUseDefault="):
+                new_lines.append("ColorSelectionUseDefault=FALSE")
+                has_use = True
+            elif s.startswith("ColorSelection="):
+                new_lines.append(f"ColorSelection={accent}")
+                has_col = True
+            else:
+                new_lines.append(l)
+        if not has_use:
+            new_lines.append("ColorSelectionUseDefault=FALSE")
+        if not has_col:
+            new_lines.append(f"ColorSelection={accent}")
+        term_rc.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+def atomic_write_theme(payload: dict) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    if THEME_FILE.exists():
+        shutil.copy2(THEME_FILE, BACKUP_FILE)
+
+    fd, tmp_path = tempfile.mkstemp(dir=CONFIG_DIR, prefix=".theme_", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp_path, THEME_FILE)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
+
+
+def cmd_list(_args: argparse.Namespace) -> int:
+    if not THEMES_DIR.exists():
+        print(f"Папка тем не найдена: {THEMES_DIR}", file=sys.stderr)
+        return 1
+
+    files = sorted(THEMES_DIR.glob("*.json"))
+    if not files:
+        print("Готовых тем пока нет.")
+        return 0
+
+    print("Доступные пресеты тем:")
+    for f in files:
+        data = load_json_safe(f)
+        if data:
+            print(
+                f"  - {data.get('preset', f.stem):<12} "
+                f"accent: {data.get('accent', '?')}  "
+                f"mode: {data.get('mode', 'dark')}"
+            )
+    return 0
+
+
+def apply_and_save(
+    preset_name: str,
+    accent: str,
+    mode: str,
+    folder_mode: str,
+    folder_value: str | None,
+    current_data: dict | None,
+) -> int:
+    try:
+        derived_block, warnings = derive_theme(accent, folder_mode, folder_value)
+    except ValueError as e:
+        print(f"Ошибка: {e}", file=sys.stderr)
+        return 1
+
+    for w in warnings:
+        print(f"[contrast] {w}")
+
+    prev_rev = 0
+    if current_data and is_strict_int(current_data.get("revision")):
+        prev_rev = current_data["revision"]
+
+    current_dict = current_data if isinstance(current_data, dict) else {}
+
+    payload = {
+        "schema": 1,
+        "revision": prev_rev + 1,
+        "preset": preset_name,
+        "mode": mode,
+        "accent": derived_block["accent"],
+        "colors": derived_block["colors"],
+        "derived": derived_block["derived"],
+        "folders": derived_block["folders"],
+        "window_buttons": current_dict.get("window_buttons", DEFAULT_WINDOW_BUTTONS),
+        "effects": current_dict.get("effects", "light"),
+        "fonts": current_dict.get("fonts", DEFAULT_FONTS),
+    }
+
+    atomic_write_theme(payload)
+    render_gtk_css(derived_block["accent"])
+    render_icons(derived_block["derived"]["folder_front"], derived_block["derived"]["folder_back"])
+    render_cursors(derived_block["accent"])
+    render_wallpaper(derived_block["derived"]["icon_layer2"], derived_block["derived"]["accent_hover"], payload["revision"])
+
+    folders_info = payload["folders"]
+    folder_suffix = f"({folders_info['value']})" if folders_info.get("value") else ""
+    print(
+        f"Применено: preset={payload['preset']}, accent={payload['accent']}, "
+        f"folders={folders_info.get('mode')}{folder_suffix}, "
+        f"revision={payload['revision']}"
+    )
+    return 0
+
+
+def cmd_set(args: argparse.Namespace) -> int:
+    if args.mode != "dark":
+        print("Ошибка: сейчас поддерживается только --mode dark", file=sys.stderr)
+        return 1
+
+    preset_file = THEMES_DIR / f"{args.preset}.json"
+    preset_data = load_json_safe(preset_file)
+    if not preset_data:
+        print(f"Ошибка: пресет '{args.preset}' не найден в {THEMES_DIR}", file=sys.stderr)
+        return 1
+
+    accent = args.accent if args.accent else preset_data.get("accent", "#478061")
+    current = load_json_safe(THEME_FILE)
+
+    prev_folders = (current or {}).get("folders")
+    if isinstance(prev_folders, dict):
+        f_mode = prev_folders.get("mode", "standard")
+        f_val = prev_folders.get("value", None)
+    else:
+        f_mode = "standard"
+        f_val = None
+
+    return apply_and_save(preset_data.get("preset", args.preset), accent, args.mode, f_mode, f_val, current)
+
+
+def cmd_folders(args: argparse.Namespace) -> int:
+    current = load_json_safe(THEME_FILE)
+    if not current:
+        preset_name = "void-green"
+        accent = "#478061"
+        mode = "dark"
+    else:
+        preset_name = current.get("preset", "void-green")
+        accent = current.get("accent", "#478061")
+        mode = current.get("mode", "dark")
+
+    f_mode = args.folder_mode
+    f_val = args.value
+
+    if f_mode == "standard":
+        f_val = None
+    elif f_mode == "base16":
+        if not isinstance(f_val, str) or f_val.lower() not in BASE_16_COLORS:
+            print(f"Укажи один из 16 базовых цветов: {', '.join(BASE_16_COLORS)}", file=sys.stderr)
+            return 1
+        f_val = f_val.lower()
+    elif f_mode == "custom":
+        if not is_hex_str(f_val):
+            print("Для custom укажи корректный HEX цвет, например: #e07a5f", file=sys.stderr)
+            return 1
+
+    return apply_and_save(preset_name, accent, mode, f_mode, f_val, current)
+
+
+def cmd_get(_args: argparse.Namespace) -> int:
+    data = load_json_safe(THEME_FILE)
+    if not data:
+        print("Текущая тема не найдена (~/.config/spore/theme.json отсутствует или повреждён).", file=sys.stderr)
+        return 1
+
+    folders = data.get("folders")
+    if not isinstance(folders, dict):
+        folders = {"mode": "standard", "value": None}
+
+    print(f"Preset:   {data.get('preset')}")
+    print(f"Accent:   {data.get('accent')}")
+    print(f"Mode:     {data.get('mode')}")
+    print(f"Folders:  {folders.get('mode')} ({folders.get('value') or 'theme'})")
+    print(f"Revision: {data.get('revision')}")
+    return 0
+
+
+def validate_file(target: Path) -> list[str]:
+    errors: list[str] = []
+    if not target.exists():
+        return [f"Файл не найден: {target}"]
+
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        return [f"Синтаксическая ошибка JSON: {e}"]
+
+    if not isinstance(data, dict):
+        return ["Корень JSON должен быть объектом {}"]
+
+    if not is_strict_int(data.get("schema")) or data.get("schema") != 1:
+        errors.append(f"Неверная schema: {data.get('schema')} (ожидается 1)")
+    if not is_strict_int(data.get("revision")) or data["revision"] < 1:
+        errors.append("Поле 'revision' должно быть целым числом >= 1")
+    if not isinstance(data.get("preset"), str) or not data["preset"]:
+        errors.append("Поле 'preset' должно быть непустой строкой")
+    if data.get("mode") != "dark":
+        errors.append(f"Неподдерживаемый mode: {data.get('mode')}")
+    if not is_hex_str(data.get("accent")):
+        errors.append(f"Некорректный accent: {data.get('accent')}")
+
+    colors = data.get("colors")
+    req_colors = ("bg", "surface", "panel", "border", "text", "text_dim")
+    if not isinstance(colors, dict):
+        errors.append("Отсутствует блок 'colors'")
+    else:
+        for k in req_colors:
+            if not is_hex_str(colors.get(k)):
+                errors.append(f"colors.{k}: некорректный HEX ({colors.get(k)})")
+
+    derived = data.get("derived")
+    req_derived = ("accent_hover", "icon_layer2", "folder_front", "folder_back", "folder_strip")
+    if not isinstance(derived, dict):
+        errors.append("Отсутствует блок 'derived'")
+    else:
+        for k in req_derived:
+            if not is_hex_str(derived.get(k)):
+                errors.append(f"derived.{k}: некорректный HEX ({derived.get(k)})")
+
+    folders = data.get("folders")
+    if not isinstance(folders, dict) or folders.get("mode") not in {"standard", "base16", "custom"}:
+        errors.append("Некорректный блок 'folders'")
+
+    return errors
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    target = Path(args.file) if args.file else THEME_FILE
+    errors = validate_file(target)
+    if errors:
+        print(f"Валидация {target} НЕ пройдена:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    print(f"OK: {target} валиден.")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="spore-theme", description="Менеджер тем SPORE OS")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_list = sub.add_parser("list", help="Показать готовые пресеты тем")
+    p_list.set_defaults(func=cmd_list)
+
+    p_set = sub.add_parser("set", help="Установить тему и опционально акцент")
+    p_set.add_argument("preset", help="Имя пресета (например, void-green)")
+    p_set.add_argument("--accent", help="Свой HEX-акцент (#rrggbb)")
+    p_set.add_argument("--mode", default="dark", help="Режим темы (dark)")
+    p_set.set_defaults(func=cmd_set)
+
+    p_folders = sub.add_parser("folders", help="Настроить цвет папок (standard | base16 | custom)")
+    p_folders.add_argument("folder_mode", choices=["standard", "base16", "custom"], help="Режим окраски папок")
+    p_folders.add_argument("value", nargs="?", help="Имя из 16 цветов для base16 или #rrggbb для custom")
+    p_folders.set_defaults(func=cmd_folders)
+
+    p_get = sub.add_parser("get", help="Показать текущую тему")
+    p_get.set_defaults(func=cmd_get)
+
+    p_val = sub.add_parser("validate", help="Проверить корректность theme.json")
+    p_val.add_argument("file", nargs="?", help="Путь к JSON-файлу (по умолчанию ~/.config/spore/theme.json)")
+    p_val.set_defaults(func=cmd_validate)
+
+    args = parser.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

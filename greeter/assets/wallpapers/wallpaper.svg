@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <radialGradient id="sphere-grad" cx="46%" cy="45%" r="54%">
+      <stop id="logo-mid" offset="0%" stop-color="#b8b8b8"/>
+      <stop id="logo-highlight" offset="100%" stop-color="#ffffff"/>
+    </radialGradient>
+    <mask id="cutout-mask">
+      <rect width="1920" height="1080" fill="#ffffff"/>
+      <circle cx="928" cy="545" r="112" fill="#000000"/>
+    </mask>
+    <filter id="minimal-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blur"/>
+      <feComponentTransfer in="blur" result="softBlur">
+        <feFuncA type="linear" slope="0.52"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="softBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="1920" height="1080" fill="#000000"/>
+  <g filter="url(#minimal-glow)" fill="url(#sphere-grad)">
+    <circle cx="928" cy="545" r="98"/>
+    <circle cx="1024" cy="426" r="61" mask="url(#cutout-mask)"/>
+    <circle cx="1064" cy="618" r="39"/>
+  </g>
+</svg>

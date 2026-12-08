@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <filter id="cursor-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+      <feOffset in="blur" dx="-4" dy="5" result="offsetBlur"/>
+      <feComponentTransfer in="offsetBlur" result="shadow">
+        <feFuncA type="linear" slope="0.38"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#cursor-shadow)">
+    <g transform="translate(64 64) scale(0.84) rotate(-90) translate(-64 -64)">
+      <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="none">
+        <polygon points="24,24 28,46 46,28"/>
+        <polygon points="31,49 49,31 92,74 74,92"/>
+        <polygon points="77,95 95,77 104,86 86,104"/>
+      </g>
+
+      <g fill="#0d0d0d" stroke="#0d0d0d" stroke-width="1.5" stroke-linejoin="round">
+        <polygon points="24,24 28,46 46,28"/>
+        <polygon points="31,49 49,31 92,74 74,92"/>
+        <polygon points="77,95 95,77 104,86 86,104"/>
+      </g>
+    </g>
+  </g>
+</svg>

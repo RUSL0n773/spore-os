@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>Spore Files</title>
+<style>
+:root{--acc:#62af85;--dim:rgba(98,175,133,.16);--brd:rgba(98,175,133,.45);--bg:#181a1e;--sb:#131518;--hd:#1d2025;--hv:rgba(255,255,255,.06);--ln:rgba(255,255,255,.07);--tx:#eceef2;--sc:#8b929e}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;font-family:"IBM Plex Sans",sans-serif}
+body{background:#0d0f12;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--tx)}
+.bar{margin-bottom:14px;background:var(--bg);border:1px solid var(--ln);padding:6px 14px;border-radius:99px;display:flex;gap:10px;align-items:center;font-size:12px;color:var(--sc)}
+.dot{width:16px;height:16px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.dot.on{border-color:#fff}
+.win{width:920px;height:560px;background:var(--bg);border-radius:14px;border:1px solid var(--brd);box-shadow:0 24px 60px rgba(0,0,0,.7);display:flex;flex-direction:column;overflow:hidden}
+.hb{height:44px;background:var(--hd);border-bottom:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:10px}
+.grp{display:flex;align-items:center;gap:6px}
+.btn{width:28px;height:28px;border-radius:7px;border:0;background:0;color:var(--sc);cursor:pointer}
+.btn:hover{background:var(--hv);color:#fff}
+.btn.on{background:var(--dim);color:var(--acc)}
+.path{flex:1;max-width:420px;height:28px;background:var(--bg);border:1px solid var(--ln);border-radius:7px;display:flex;align-items:center;padding:0 10px;gap:6px;font-size:12px}
+.cr{color:var(--sc);cursor:pointer;padding:2px 6px;border-radius:4px}
+.cr.on{color:#fff;background:var(--hv)}
+.srch{width:160px;height:28px;background:var(--bg);border:1px solid var(--ln);border-radius:7px;padding:0 8px;color:#fff;font-size:12px;outline:0}
+.main{display:flex;flex:1;overflow:hidden}
+.side{width:200px;background:var(--sb);border-right:1px solid var(--ln);padding:12px 8px}
+.st{font-size:10px;text-transform:uppercase;color:#5a606b;padding:0 10px 6px;font-weight:600}
+.si{padding:7px 10px;border-radius:8px;font-size:13px;color:var(--sc);cursor:pointer;margin-bottom:2px}
+.si:hover{background:var(--hv);color:#fff}
+.si.on{background:var(--dim);color:#fff;border-left:3px solid var(--acc)}
+.area{flex:1;display:flex;flex-direction:column}
+.grid{flex:1;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));grid-auto-rows:max-content;gap:10px;overflow-y:auto}
+.grid.lst{display:flex;flex-direction:column;gap:4px}
+.card{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:10px;border:1px solid transparent;cursor:pointer;text-align:center}
+.card:hover{background:var(--hv)}
+.card.on{background:var(--dim);border-color:var(--brd)}
+.grid.lst .card{flex-direction:row;padding:6px 12px;gap:12px;text-align:left}
+.ico{width:42px;height:42px;margin-bottom:6px}
+.grid.lst .ico{width:20px;height:20px;margin:0}
+.nm{font-size:12px;font-weight:500}
+.mt{font-size:10.5px;color:#5a606b;margin-top:2px}
+.grid.lst .mt{margin-left:auto;margin-top:0}
+.ft{height:26px;background:var(--sb);border-top:1px solid var(--ln);padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--sc)}
+</style></head><body>
+<div class="bar"><span>Акцент:</span>
+<div class="dot on" style="background:#62af85" onclick="acc(this,98,175,133)"></div>
+<div class="dot" style="background:#4da3ff" onclick="acc(this,77,163,255)"></div>
+<div class="dot" style="background:#f59e0b" onclick="acc(this,245,158,11)"></div>
+<div class="dot" style="background:#a855f7" onclick="acc(this,168,85,247)"></div>
+</div>
+<div class="win">
+<div class="hb">
+<div class="grp"><button class="btn">◀</button><button class="btn">▶</button></div>
+<div class="path"><span class="cr" onclick="go('home')">rusl0n</span><span>/</span><span class="cr on" id="c">spore</span></div>
+<div class="grp"><input class="srch" id="q" placeholder="Поиск..." oninput="draw()">
+<button class="btn on" id="bg" onclick="vw(0)">⊞</button><button class="btn" id="bl" onclick="vw(1)">☰</button>
+<button class="btn">✕</button></div>
+</div>
+<div class="main">
+<div class="side"><div class="st">Места</div>
+<div class="si" onclick="sd(this,'home')">Домашняя</div>
+<div class="si on" onclick="sd(this,'spore')">SPORE OS</div>
+<div class="si" onclick="sd(this,'viget')">viget</div>
+<div class="si" onclick="sd(this,'settings')">settings</div>
+</div>
+<div class="area"><div class="grid" id="g"></div>
+<div class="ft"><span id="st"></span><span>GTK3 + Gio • Spore Theme</span></div>
+</div></div></div>
+<script>
+const D={
+spore:[{n:"viget",t:1,m:"14 эл.",s:1},{n:"lock",t:1,m:"4 эл."},{n:"settings",t:1,m:"7 эл."},{n:"spore-theme",t:1,m:"5 эл."},{n:"themes",t:1,m:"5 пресетов"},{n:"docs",t:1,m:"3 файла"}],
+home:[{n:"spore",t:1,m:"6 папок",s:1},{n:".config",t:1,m:"Конфиги"},{n:".xprofile",t:0,m:"420 Б"}],
+viget:[{n:"spore-bar.py",t:0,m:"24.8 КБ",s:1},{n:"bar_core.py",t:0,m:"11.2 КБ"},{n:"spore-notifyd.py",t:0,m:"15.0 КБ"}],
+settings:[{n:"spore-settings.py",t:0,m:"19.1 КБ",s:1},{n:"settings_core.py",t:0,m:"14.5 КБ"}]
+};
+let cur="spore";
+const ic=t=>t?"<svg class=ico viewBox='0 0 48 48' fill=none><path d='M6 13C6 11 7.8 9 10 9H18L23 14H38C40.2 14 42 15.8 42 18V35C42 37.2 40.2 39 38 39H10C7.8 39 6 37.2 6 35V13Z' fill=var(--acc) fill-opacity=.22 stroke=var(--acc) stroke-width=2.2/></svg>":"<svg class=ico viewBox='0 0 48 48' fill=none><rect x=10 y=6 width=28 height=36 rx=4 fill=#22252b stroke=#5a606b stroke-width=2 /><line x1=16 y1=20 x2=32 y2=20 stroke=var(--acc) stroke-width=2 /></svg>";
+function draw(){const q=document.getElementById("q").value.toLowerCase(),a=D[cur].filter(x=>x.n.toLowerCase().includes(q));document.getElementById("g").innerHTML=a.map((x,i)=>"<div class='card "+(x.s?"on":"")+"' onclick='sl("+i+")' ondblclick='if(D[""+x.n+""])go(""+x.n+"")'>"+ic(x.t)+"<div class=nm>"+x.n+"</div><div class=mt>"+x.m+"</div></div>").join("");document.getElementById("st").textContent=a.length+" объектов";}
+function sl(i){D[cur].forEach((x,j)=>x.s=i===j);draw()}
+function go(k){cur=k;document.getElementById("c").textContent=k;draw()}
+function sd(e,k){document.querySelectorAll(".si").forEach(x=>x.classList.remove("on"));e.classList.add("on");go(k)}
+function vw(l){document.getElementById("bg").classList.toggle("on",!l);document.getElementById("bl").classList.toggle("on",!!l);document.getElementById("g").classList.toggle("lst",!!l)}
+function acc(e,r,g,b){document.querySelectorAll(".dot").forEach(x=>x.classList.remove("on"));e.classList.add("on");const s=document.documentElement.style;s.setProperty("--acc","rgb("+r+","+g+","+b+")");s.setProperty("--dim","rgba("+r+","+g+","+b+",.16)");s.setProperty("--brd","rgba("+r+","+g+","+b+",.45)")}
+draw();
+</script></body></html>

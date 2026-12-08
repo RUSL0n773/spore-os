@@ -1,0 +1,16 @@
+[Configuration]
+MiscMenubarDefault=FALSE
+MiscBordersDefault=TRUE
+MiscCursorShape=TERMINAL_CURSOR_SHAPE_BLOCK
+MiscCursorBlinks=TRUE
+ScrollingLines=10000
+FontName=Monospace 11
+ColorForeground=#e6ebf2
+ColorBackground=#0d0f12
+ColorCursor=#7ec30b
+ColorSelectionUseDefault=FALSE
+ColorSelectionBackground=#7ec30b
+ColorSelectionForeground=#0b0d10
+TabActivityColor=#7ec30b
+MiscAlwaysUseDarkTheme=TRUE
+MiscDefaultGeometry=104x28

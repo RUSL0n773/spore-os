@@ -1,0 +1,13 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="400"
+     height="280"
+     viewBox="0 0 400 280">
+
+    <g fill="#B7F000" opacity="0.08">
+        <circle cx="158" cy="148" r="77"/>
+        <circle cx="252" cy="62" r="47"/>
+        <circle cx="280" cy="218" r="32"/>
+    </g>
+
+</svg>

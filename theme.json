@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "revision": 7,
+  "preset": "void-green",
+  "mode": "dark",
+  "accent": "#478061",
+  "colors": { "bg": "#10161a", "surface": "#161d21", "panel": "#1c2429",
+              "text": "#d7dee0", "text_dim": "#7d8a8f", "border": "#26313a" },
+  "derived": { "icon_layer2": "#2f5a43", "folder_front": "#aeb886",
+               "folder_back": "#7a8060", "button_hover_bg": "#478061" },
+  "window_buttons": { "close": "#e06c75", "minimize": "#e5c07b", "maximize": "#98c379" },
+  "effects": "light",
+  "wallpaper": "spores-dark.png"
+}

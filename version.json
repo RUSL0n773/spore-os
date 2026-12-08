@@ -1,0 +1,8 @@
+{
+  "version": "0.0.2",
+  "changelog_ru": "Базовый релиз SPORE OS v0.0.2 Alpha с живыми обновлениями",
+  "changelog_en": "Initial SPORE OS v0.0.2 Alpha release with live updates",
+  "restart_bar": true,
+  "restart_notifyd": true,
+  "xbps_packages": []
+}

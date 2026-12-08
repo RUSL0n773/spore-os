@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
+  <g transform="rotate(ANGLE 12 11)">
+    <path d="M12 3a6 6 0 0 0-6 6c0 4.2-1.8 6.2-2.4 7a.8.8 0 0 0 .6 1.3h15.6a.8.8 0 0 0 .6-1.3c-.6-.8-2.4-2.8-2.4-7a6 6 0 0 0-6-6Z" fill="#ACCENT"/>
+    <path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0" stroke="#ACCENT" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

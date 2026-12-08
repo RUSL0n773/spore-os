@@ -1,0 +1,41 @@
+(include "windows.yuck")
+(defpoll clock :interval "1s" "date '+%H:%M'")
+(defpoll date_str :interval "30s" "date '+%a, %d %b'")
+(defpoll taskbar_apps :interval "150ms" "/home/rusl0n/spore/viget/scripts/taskbar.py")
+(defpoll ram :interval "3s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh ram")
+(defpoll ram_icon :interval "3s" "/home/rusl0n/spore/viget/scripts/ram-svg.sh")
+(defpoll volume :interval "1s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh vol")
+(defpoll vol_num :interval "1s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh vol_num")
+(defpoll vol_muted :interval "1s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh vol_muted")
+(defpoll vol_icon :interval "1s" "/home/rusl0n/spore/viget/scripts/vol-icon.sh")
+(defpoll wifi :interval "4s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh wifi")
+(defpoll wifi_enabled :interval "3s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh wifi_enabled")
+(defpoll wifi_icon :interval "4s" "/home/rusl0n/spore/viget/scripts/wifi-icon.sh")
+(defpoll bluetooth :interval "3s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh bt")
+(defpoll bt_icon :interval "3s" "/home/rusl0n/spore/viget/scripts/bt-icon.sh")
+(defpoll battery :interval "15s" "/home/rusl0n/spore/viget/scripts/sysinfo.sh bat")
+(defpoll bat_icon :interval "5s" "/home/rusl0n/spore/viget/scripts/bat-svg.sh")
+(defvar wifi_list "[]")
+(defvar audio_sinks "[]")
+
+(defwindow spore-bar :monitor 0 :geometry (geometry :x "0px" :y "0px" :width "100%" :height "30px" :anchor "top center") :stacking "fg" :reserve (struts :distance "30px" :side "top") :windowtype "dock"
+  (centerbox :class "bar"
+    (box :class "bar-left" :halign "start" :space-evenly false :spacing 0
+      (button :class "brand" :onclick "eww close spore-settings popup-vol popup-wifi 2>/dev/null; eww open --toggle popup-spore" (image :path "/home/rusl0n/spore/viget/icons/spore-logo.svg" :image-width 18 :image-height 18))
+      (label :class "sep" :text "|")
+      (box :class "taskbar" :space-evenly false :spacing 0
+        (for app in taskbar_apps
+          (button :class {app.active ? "task-item active" : (app.count > 0 ? "task-item running" : "task-item")}
+                  :onclick "/home/rusl0n/spore/viget/scripts/taskbar.py click '${app.id}' '${app.cmd}'"
+                  :onrightclick "eww update task_ctx_id='${app.id}' task_ctx_name='${app.name}' task_ctx_pinned='${app.pinned}' task_ctx_count='${app.count}' && eww open --toggle popup-task"
+            (box :space-evenly false :spacing 4
+              (image :path {app.icon} :image-width 17 :image-height 17)
+              (label :visible {app.count > 1} :class "task-badge" :text {app.count}))))))
+    (box :class "bar-center" :halign "center" :space-evenly false :spacing 6 (label :class "date" :text date_str) (label :class "clock-divider" :text "•") (label :class "clock" :text clock))
+    (box :class "bar-right" :halign "end" :space-evenly false :spacing 4 (systray :class "systray" :spacing 6 :icon-size 14)
+      (button :class "tray-pill" :onclick "/home/rusl0n/spore/viget/scripts/toggle-bt.sh" (box :space-evenly false :spacing 5 (image :path bt_icon :image-width 18 :image-height 18) (label :text bluetooth)))
+      (eventbox :onscroll "if [ '{}' = 'up' ]; then wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+; else wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; fi" (button :class "tray-pill" :onclick "eww close popup-wifi popup-spore spore-settings 2>/dev/null; eww update audio_sinks=$(/home/rusl0n/spore/viget/scripts/audio-menu.py); eww open --toggle popup-vol" (box :space-evenly false :spacing 5 (image :path vol_icon :image-width 19 :image-height 19) (label :text volume))))
+      (button :class "tray-pill" :onclick "eww close popup-vol popup-spore spore-settings 2>/dev/null; eww update wifi_list=$(/home/rusl0n/spore/viget/scripts/wifi-menu.py); eww open --toggle popup-wifi" (box :space-evenly false :spacing 5 (image :path wifi_icon :image-width 18 :image-height 18) ))
+      (button :class "tray-pill" :onclick "xfce4-power-manager-settings &" (box :space-evenly false :spacing 5 (image :path bat_icon :image-width 20 :image-height 17) ))
+      (button :class "tray-pill" :onclick "xfce4-taskmanager &" (box :space-evenly false :spacing 5 (image :path ram_icon :image-width 12 :image-height 18) (label :text ram)))
+      (button :class "show-desktop" :onclick "/home/rusl0n/spore/viget/scripts/toggle-desktop.sh" ""))))

@@ -1,0 +1,6 @@
+[theme]
+name=spore-win8
+description=Spore Windows 8 style lockscreen
+engine=lightdm-webkit2-greeter
+url=index.html
+session=xfce

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>SPORE OS — ORBIT × BIO Concept</title>
+<style>
+  :root {
+    --accent: #52e098;
+    --accent-glow: rgba(82, 224, 152, 0.35);
+    --accent-soft: rgba(82, 224, 152, 0.12);
+    --island-bg: rgba(14, 18, 20, 0.92);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --text-main: #eef4f0;
+    --text-dim: #7c8b84;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", "JetBrains Mono", system-ui, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #152620 0%, #0a0d0f 70%);
+    color: var(--text-main);
+    padding: 10px 14px;
+    overflow: hidden;
+  }
+
+  /* Верхняя линия островов ORBIT */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 38px;
+  }
+
+  .island {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 38px;
+    padding: 0 10px;
+    background: var(--island-bg);
+    border: 1px solid var(--border-subtle);
+    border-radius: 13px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.25s ease;
+  }
+
+  .island:hover {
+    border-color: var(--accent-glow);
+  }
+
+  /* Ядро SPORE (BIO) */
+  .spore-core {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 11px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .spore-core:hover {
+    background: var(--accent);
+    color: #08100c;
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+
+  .nucleus {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  /* Рабочие столы как органические узлы (BIO) */
+  .nodes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+  }
+
+  .node {
+    width: 10px;
+    height: 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.16);
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .node:hover {
+    background: var(--accent-glow);
+  }
+
+  .node.active {
+    width: 28px;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  /* Центральный остров: Время + Связь с телефоном */
+  .center-island {
+    padding: 0 14px;
+    gap: 12px;
+  }
+
+  .clock {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  .link-widget {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .link-widget.connected {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .synapse {
+    width: 14px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 2px;
+  }
+
+  /* Правый остров: Датчики */
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .pill:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .pill.highlight {
+    color: var(--accent);
+    border: 1px solid var(--accent-soft);
+  }
+
+  /* Выпадающая карточка NEXUS (по клику на RAM/GPU) */
+  .popup-card {
+    position: absolute;
+    top: 56px;
+    right: 14px;
+    width: 270px;
+    background: var(--island-bg);
+    border: 1px solid var(--accent-glow);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .popup-card.open {
+    display: flex;
+  }
+
+  .card-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .gpu-switch {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .gpu-switch:hover {
+    background: var(--accent-soft);
+  }
+
+  /* Тестовая панель снизу для проверки смены темы spore-theme */
+  .theme-tester {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    background: var(--island-bg);
+    border: 1px solid var(--border-subtle);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    align-items: center;
+  }
+
+  .color-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <!-- Левый остров -->
+    <div class="island">
+      <div class="spore-core">
+        <span class="nucleus"></span>
+        <span>SPORE</span>
+      </div>
+      <div class="nodes">
+        <div class="node active" onclick="selectNode(this)" title="Узел 1"></div>
+        <div class="node" onclick="selectNode(this)" title="Узел 2"></div>
+        <div class="node" onclick="selectNode(this)" title="Узел 3"></div>
+        <div class="node" onclick="selectNode(this)" title="Узел 4"></div>
+      </div>
+    </div>
+
+    <!-- Центральный остров -->
+    <div class="island center-island">
+      <div class="clock">23:52 • ЧТ, 3 ДЕК</div>
+      <div class="link-widget" id="phoneLink" onclick="togglePhone()">
+        <span>💻</span>
+        <span class="synapse"></span>
+        <span id="phoneText">Нет связи</span>
+      </div>
+    </div>
+
+    <!-- Правый остров -->
+    <div class="island">
+      <div class="pill highlight" onclick="togglePopup()">⚡ 520 MB</div>
+      <div class="pill">🔊 70%</div>
+      <div class="pill">📶 Wi-Fi</div>
+      <div class="pill">🔋 84%</div>
+    </div>
+  </div>
+
+  <!-- Раскрывающаяся карточка (NEXUS) -->
+  <div class="popup-card" id="sysPopup">
+    <div class="card-title">
+      <span>Состояние ядра</span>
+      <span style="color: var(--accent)">НОРМА</span>
+    </div>
+    <div class="bar-row">
+      <div style="display:flex; justify-content:space-between;"><span>RAM (Лимит 800 MB)</span><span>520 MB</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width: 65%;"></div></div>
+    </div>
+    <div class="bar-row">
+      <div style="display:flex; justify-content:space-between;"><span>CPU (Ryzen / Vega)</span><span>14%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width: 14%;"></div></div>
+    </div>
+    <div class="gpu-switch" onclick="alert('Переключение профиля графики: Vega 8 (Эко) / GTX 1650 (Игры)')">
+      <span>Графика: <b>Vega 8</b></span>
+      <span style="color: var(--accent)">Переключить →</span>
+    </div>
+  </div>
+
+  <!-- Тестер динамической темы spore-theme -->
+  <div class="theme-tester">
+    <span style="color: var(--text-dim)">Тест spore-theme:</span>
+    <div class="color-dot" style="background:#52e098" onclick="setTheme('#52e098', 'rgba(82,224,152,0.35)', 'rgba(82,224,152,0.12)')"></div>
+    <div class="color-dot" style="background:#38bdf8" onclick="setTheme('#38bdf8', 'rgba(56,189,248,0.35)', 'rgba(56,189,248,0.12)')"></div>
+    <div class="color-dot" style="background:#f59e0b" onclick="setTheme('#f59e0b', 'rgba(245,158,11,0.35)', 'rgba(245,158,11,0.12)')"></div>
+    <div class="color-dot" style="background:#c084fc" onclick="setTheme('#c084fc', 'rgba(192,132,252,0.35)', 'rgba(192,132,252,0.12)')"></div>
+  </div>
+
+<script>
+  function selectNode(el) {
+    document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+  function togglePhone() {
+    const el = document.getElementById('phoneLink');
+    const txt = document.getElementById('phoneText');
+    el.classList.toggle('connected');
+    txt.textContent = el.classList.contains('connected') ? '📱 Связано' : 'Нет связи';
+  }
+  function togglePopup() {
+    document.getElementById('sysPopup').classList.toggle('open');
+  }
+  function setTheme(acc, glow, soft) {
+    document.documentElement.style.setProperty('--accent', acc);
+    document.documentElement.style.setProperty('--accent-glow', glow);
+    document.documentElement.style.setProperty('--accent-soft', soft);
+  }
+</script>
+</body>
+</html>

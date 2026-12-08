@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <g transform="translate(64 64) scale(0.84) translate(-64 -64)">
+    <!-- Белая обводка (подложка) -->
+    <polygon points="59,24 69,24 69,59 104,59 104,69 69,69 69,104 59,104 59,69 24,69 24,59 59,59"
+             fill="#ffffff" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Тёмный крест-прицел (#111111) -->
+    <polygon points="59,24 69,24 69,59 104,59 104,69 69,69 69,104 59,104 59,69 24,69 24,59 59,59"
+             fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

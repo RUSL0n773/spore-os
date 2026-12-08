@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="netBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5e9f0"/>
+      <stop offset="55%" stop-color="#aeb7c4"/>
+      <stop offset="100%" stop-color="#747d8c"/>
+    </linearGradient>
+    <linearGradient id="netCore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#282d38"/>
+      <stop offset="100%" stop-color="#171a21"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="10" width="48" height="44" rx="11" fill="url(#netBody)"/>
+  <path d="M19 10.7 L45 10.7" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+  <rect x="13" y="15" width="38" height="34" rx="7.5" fill="url(#netCore)"/>
+  <line x1="22" y1="26" x2="32" y2="38" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+  <line x1="42" y1="26" x2="32" y2="38" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+  <line x1="22" y1="26" x2="42" y2="26" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22" cy="26" r="4" fill="#e5e9f0"/>
+  <circle cx="42" cy="26" r="4" fill="#e5e9f0"/>
+  <circle cx="32" cy="38" r="4.5" fill="#aeb7c4"/>
+</svg>

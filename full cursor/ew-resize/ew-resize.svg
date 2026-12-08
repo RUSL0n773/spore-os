@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <g transform="translate(64 64) scale(0.84) translate(-64 -64)">
+    <!-- Белая обводка (подложка) -->
+    <polygon points="18,64 34,48 34,59 94,59 94,48 110,64 94,80 94,69 34,69 34,80"
+             fill="#ffffff" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Тёмная стрелка влево-вправо (#111111) -->
+    <polygon points="18,64 34,48 34,59 94,59 94,48 110,64 94,80 94,69 34,69 34,80"
+             fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

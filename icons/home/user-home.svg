@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="wall2d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d8dee9"/>
+      <stop offset="100%" stop-color="#8c96a6"/>
+    </linearGradient>
+    <linearGradient id="roof2d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef2f8"/>
+      <stop offset="100%" stop-color="#9aa3b2"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="17" y="13" width="6.5" height="12" rx="2" fill="#747d8c"/>
+  <path d="M14 27 L32 14 L50 27 L50 57 L14 57 Z" fill="url(#wall2d)"/>
+  <path d="M14 28 L32 15 L50 28 L50 32.5 L32 19.5 L14 32.5 Z" fill="#20242c" opacity="0.22"/>
+  <path d="M9.5 28 L30.2 11.8 C31.3 11 32.7 11 33.8 11.8 L54.5 28 C56 29.2 55.2 31.5 53.3 31.5 L50.5 31.5 L32 17 L13.5 31.5 L10.7 31.5 C8.8 31.5 8 29.2 9.5 28 Z" fill="url(#roof2d)"/>
+  <path d="M26 57 L26 40 C26 37.5 28 35.5 30.5 35.5 L33.5 35.5 C36 35.5 38 37.5 38 40 L38 57 Z" fill="#20242c"/>
+</svg>

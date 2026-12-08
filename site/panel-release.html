@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPORE OS — Canopy &amp; Календарь</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-alt: #0b0c0e;
+      --card: #16171a;
+      --card-hi: #1e2025;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f5f5f7;
+      --muted: #86868b;
+      --accent: #a855f7;
+      --accent-2: #ec4899;
+      --nav-bg: rgba(18, 18, 20, 0.72);
+    }
+    body.light {
+      --bg: #f5f5f7;
+      --bg-alt: #ffffff;
+      --card: #ffffff;
+      --card-hi: #f0f0f5;
+      --border: rgba(0, 0, 0, 0.08);
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --nav-bg: rgba(251, 251, 253, 0.78);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "IBM Plex Sans", sans-serif;
+      line-height: 1.47;
+      letter-spacing: -0.015em;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+    .nav {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--nav-bg);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-in, .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    .nav-in { height: 52px; display: flex; align-items: center; justify-content: space-between; }
+    .nav-title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 12.5px; color: var(--muted); }
+    .nav-links a { color: inherit; text-decoration: none; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
+    .theme-pill {
+      background: var(--card-hi); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 12px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+
+    /* Hero */
+    .hero { padding: 96px 0 64px; text-align: center; }
+    .eyebrow {
+      font-size: 15px; font-weight: 600; letter-spacing: 0.02em;
+      color: var(--accent); margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(40px, 6.5vw, 72px);
+      font-weight: 700; line-height: 1.05; letter-spacing: -0.035em;
+      max-width: 880px; margin: 0 auto 20px;
+    }
+    .grad-text {
+      background: linear-gradient(120deg, #c084fc 0%, #a855f7 45%, #f472b6 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      font-size: clamp(18px, 2.2vw, 22px);
+      color: var(--muted); font-weight: 400;
+      max-width: 680px; margin: 0 auto 48px; line-height: 1.4;
+    }
+
+    /* Apple Device Frame */
+    .stage {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 26px; padding: 14px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+      margin-bottom: 96px;
+    }
+    body.light .stage { box-shadow: 0 24px 70px rgba(0, 0, 0, 0.10); }
+    .stage-screen {
+      position: relative; border-radius: 16px; overflow: hidden;
+      background: linear-gradient(145deg, #161822, #251b38);
+      aspect-ratio: 16 / 9;
+    }
+    .stage-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shot-hint {
+      position: absolute; bottom: 12px; right: 14px;
+      background: rgba(0, 0, 0, 0.62); color: #e5e5ea;
+      backdrop-filter: blur(10px);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px; padding: 4px 10px; border-radius: 8px;
+    }
+
+    /* Sections & Bento */
+    .sec { padding: 72px 0; }
+    .sec-kicker { font-size: 14px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+    .sec-title {
+      font-size: clamp(30px, 4.5vw, 48px);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1.1;
+      max-width: 720px; margin-bottom: 44px;
+    }
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 20px;
+    }
+    .b-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden;
+      opacity: 0; transform: translateY(22px);
+      transition: opacity 0.65s ease, transform 0.65s ease, background 0.35s ease;
+    }
+    .b-card.vis { opacity: 1; transform: translateY(0); }
+    .c-12 { grid-column: span 12; }
+    .c-8 { grid-column: span 8; }
+    .c-7 { grid-column: span 7; }
+    .c-6 { grid-column: span 6; }
+    .c-5 { grid-column: span 5; }
+    .c-4 { grid-column: span 4; }
+    .b-card h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .b-card p { font-size: 15.5px; color: var(--muted); line-height: 1.5; }
+    .big-num {
+      font-size: clamp(44px, 5vw, 64px);
+      font-weight: 700; letter-spacing: -0.04em; line-height: 1;
+      margin: 18px 0 8px;
+    }
+    .mini-shot {
+      margin-top: 22px; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--border); aspect-ratio: 16 / 10;
+      background: linear-gradient(135deg, #1b1d26, #281f3d);
+      position: relative;
+    }
+    .mini-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Live Dynamic Icon Preview */
+    .ios-cal-demo {
+      width: 84px; height: 84px; margin: 18px 0 8px;
+      background: #ffffff; border-radius: 6px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      overflow: hidden; display: flex; flex-direction: column;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+    .ios-cal-top {
+      height: 24px; background: var(--accent); color: #fff;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ios-cal-num {
+      flex: 1; color: #16171b; font-size: 36px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Specs Table */
+    .specs {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 22px; overflow: hidden;
+    }
+    .spec-row {
+      display: grid; grid-template-columns: 220px 260px 1fr;
+      padding: 18px 26px; border-bottom: 1px solid var(--border);
+      font-size: 14.5px; gap: 16px; align-items: center;
+    }
+    .spec-row:last-child { border-bottom: none; }
+    .spec-k { font-weight: 600; }
+    .spec-p { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12.5px; color: var(--accent); }
+    .spec-d { color: var(--muted); }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0; margin-top: 64px;
+      text-align: center; color: var(--muted); font-size: 12.5px;
+    }
+    @media (max-width: 860px) {
+      .c-8, .c-7, .c-6, .c-5, .c-4 { grid-column: span 12; }
+      .spec-row { grid-template-columns: 1fr; gap: 4px; }
+      .nav-links a { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-in">
+      <div class="nav-title">SPORE OS</div>
+      <div class="nav-links">
+        <a href="#canopy">Панель Canopy</a>
+        <a href="#calendar">Календарь</a>
+        <a href="#arch">Архитектура</a>
+        <button class="theme-pill" id="themeBtn">Светлая тема</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">SPORE OS • CANOPY &amp; CALENDAR</div>
+      <h1>Рабочий стол,<br>который <span class="grad-text">чувствует ритм.</span></h1>
+      <p class="hero-sub">Обновлённая верхняя панель Canopy с автоматической сменой дня и ночи, мгновенными поповерами и нативным Календарём на базе GTK3 и Cairo.</p>
+
+      <div class="stage">
+        <div class="stage-screen">
+          <img src="assets/hero-desktop.png" alt="Рабочий стол SPORE OS" />
+          <span class="shot-hint">assets/hero-desktop.png</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="canopy">
+      <div class="sec-kicker">Верхняя панель</div>
+      <h2 class="sec-title">SPORE Canopy.<br>Лёгкость в каждом пикселе.</h2>
+
+      <div class="bento">
+        <div class="b-card c-7">
+          <div>
+            <h3>Умное меню «Пуск» с Drag &amp; Drop</h3>
+            <p>Мгновенный поиск приложений и встроенный калькулятор, закреплённые плитки и 3 последних файла. Любое приложение можно вытащить прямо на рабочий стол или закрепить на панели — меню при этом остаётся открытым.</p>
+          </div>
+          <div class="mini-shot">
+            <img src="assets/start-menu.png" alt="Меню Пуск" />
+            <span class="shot-hint">assets/start-menu.png</span>
+          </div>
+        </div>
+
+        <div class="b-card c-5">
+          <div>
+            <h3>Поповер Календаря по клику на часы</h3>
+            <p>Сетка месяца с цветными точками категорий, расписание выбранного дня и переход в полноэкранное приложение в один клик.</p>
+          </div>
+          <div class="mini-shot">
+            <img src="assets/bar-calendar-popover.png" alt="Поповер календаря" />
+            <span class="shot-hint">assets/bar-calendar-popover.png</span>
+          </div>
+        </div>
+
+        <div class="b-card c-4">
+          <div>
+            <h3>Светлая и тёмная тема</h3>
+            <p>Автопереключение по расписанию или обоям. Монохромные SVG-иконки и логотип сами адаптируют контраст.</p>
+          </div>
+          <div>
+            <div class="big-num grad-text">2 в 1</div>
+            <p>Единый визуальный язык панели и окон.</p>
+          </div>
+        </div>
+
+        <div class="b-card c-4">
+          <div>
+            <h3>Нулевая задержка</h3>
+            <p>Живые миниатюры открытых окон в таскбаре и всплывающие карточки Wi-Fi, Bluetooth и звука открываются мгновенно.</p>
+          </div>
+          <div>
+            <div class="big-num">0 мс</div>
+            <p>И ~0% нагрузки на процессор в покое.</p>
+          </div>
+        </div>
+
+        <div class="b-card c-4">
+          <div>
+            <h3>Живая иконка приложения</h3>
+            <p>Строгий квадратный силуэт автоматически обновляет день недели и сегодняшнее число прямо на иконке.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <div class="ios-cal-demo">
+              <div class="ios-cal-top" id="demoWd">ПН</div>
+              <div class="ios-cal-num" id="demoDay">7</div>
+            </div>
+            <p style="font-size:13px;">Обновляется каждый день и подстраивается под акцент темы.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="calendar">
+      <div class="sec-kicker">Новое приложение</div>
+      <h2 class="sec-title">Календарь SPORE.<br>Всё расписание как на ладони.</h2>
+
+      <div class="stage" style="margin-bottom: 24px;">
+        <div class="stage-screen">
+          <img src="assets/calendar-app.png" alt="Календарь SPORE" />
+          <span class="shot-hint">assets/calendar-app.png</span>
+        </div>
+      </div>
+
+      <div class="bento">
+        <div class="b-card c-4">
+          <h3>Месяц, Неделя и День</h3>
+          <p>Раздельные селекторы месяца и года в тулбаре, почасовая сетка в режимах дня и недели с линией текущего времени.</p>
+        </div>
+        <div class="b-card c-4">
+          <h3>Категории и умный поиск</h3>
+          <p>Создание собственных календарей с выбором цвета, безопасное удаление с подтверждением и поиск с фильтрацией по тегам.</p>
+        </div>
+        <div class="b-card c-4">
+          <h3>Локальный JSON API</h3>
+          <p>Единая база событий <code>calendar.json</code> и встроенный HTTP-сервер на порту <code>47120</code> для синхронизации с веб-сайтом.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="arch">
+      <div class="sec-kicker">Под капотом</div>
+      <h2 class="sec-title">Модульная архитектура.</h2>
+
+      <div class="specs">
+        <div class="spec-row">
+          <div class="spec-k">Верхняя панель</div>
+          <div class="spec-p">viget/spore-bar.py</div>
+          <div class="spec-d">Основной бар, таскбар, системный трей и центральный остров даты и времени</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-k">Всплывающие карточки</div>
+          <div class="spec-p">viget/bar_popups.py</div>
+          <div class="spec-d">Поповеры Календаря, Wi-Fi, Bluetooth, Звука и Батареи</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-k">Меню «Пуск»</div>
+          <div class="spec-p">viget/bar_start.py</div>
+          <div class="spec-d">Поиск, калькулятор, закреплённые плитки, 3 недавних файла и Drag &amp; Drop</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-k">Календарь SPORE</div>
+          <div class="spec-p">calendar/spore-calendar.py</div>
+          <div class="spec-d">Полноэкранное приложение календаря с векторным рендером на Cairo</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-k">Бэкенд и HTTP API</div>
+          <div class="spec-p">calendar/calendar_backend.py</div>
+          <div class="spec-d">Хранилище событий, генератор живой SVG-иконки и синхронизация с темой</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>SPORE OS • Void Linux • GTK3 &amp; Cairo</footer>
+
+  <script>
+    const btn = document.getElementById('themeBtn');
+    btn.onclick = () => {
+      document.body.classList.toggle('light');
+      btn.textContent = document.body.classList.contains('light') ? 'Тёмная тема' : 'Светлая тема';
+    };
+    const wds = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+    const now = new Date();
+    document.getElementById('demoWd').textContent = wds[now.getDay()];
+    document.getElementById('demoDay').textContent = now.getDate();
+
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.b-card').forEach(el => obs.observe(el));
+  </script>
+</body>
+</html>

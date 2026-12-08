@@ -1,0 +1,21 @@
+(defwindow popup-spore
+  :monitor 0
+  :geometry (geometry :x "10px" :y "34px" :width "240px" :anchor "top left")
+  :stacking "overlay"
+  (box :class "settings-card" :orientation "v" :space-evenly false :spacing 8
+    (box :space-evenly false :spacing 8
+      (image :path "/home/rusl0n/spore/viget/icons/spore-logo.svg" :image-width 18 :image-height 18)
+      (label :class "set-title" :hexpand true :halign "start" :text "SPORE OS v0.3")
+      (button :class "set-close" :onclick "eww close popup-spore" "✕"))
+    (button :class "menu-search-btn" :onclick "eww close popup-spore && rofi -show drun &" "🔍  Поиск программ...")
+    (box :orientation "v" :space-evenly false :spacing 4
+      (button :class "menu-list-item" :onclick "eww close popup-spore && thunar &" (label :halign "start" :text "📁  Файловый менеджер"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && xfce4-terminal &" (label :halign "start" :text "💻  Терминал"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && xfce4-taskmanager &" (label :halign "start" :text "⚡  Диспетчер задач"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && eww open spore-settings" (label :halign "start" :text "🎨  Настройки панели"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && xfce4-settings-manager &" (label :halign "start" :text "⚙️  Параметры системы")))
+    (box :class "power-row" :space-evenly true :spacing 6
+      (button :class "pwr-btn" :onclick "eww close popup-spore && loginctl suspend" "Сон")
+      (button :class "pwr-btn" :onclick "eww close popup-spore && xfce4-session-logout --logout" "Выход")
+      (button :class "pwr-btn" :onclick "eww close popup-spore && loginctl reboot" "Ребут")
+      (button :class "pwr-btn danger" :onclick "eww close popup-spore && loginctl poweroff" "Выкл"))))

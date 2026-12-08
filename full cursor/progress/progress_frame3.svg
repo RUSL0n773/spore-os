@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <g stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <polygon points="16,18 30,86 46,61 76,54"/>
+    <g transform="translate(92, 80) rotate(-90) translate(-16, -24)">
+      <path d="M 0,0 L 32,0 L 32,10 C 32,17 21,19 21,24 C 21,29 32,31 32,38 L 32,48 L 0,48 L 0,38 C 0,31 11,29 11,24 C 11,19 0,17 0,10 Z"/>
+    </g>
+  </g>
+  <polygon points="16,18 30,86 46,61 76,54" fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  <g transform="translate(92, 80) rotate(-90) translate(-16, -24)">
+    <path d="M 0,0 L 32,0 L 32,10 C 32,17 21,19 21,24 C 21,29 32,31 32,38 L 32,48 L 0,48 L 0,38 C 0,31 11,29 11,24 C 11,19 0,17 0,10 Z" fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

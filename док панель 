@@ -1,0 +1,124 @@
+# SPORE OS v0.3 — Документация нижнего дока (SporeShelf / Plank)
+
+## 1. Архитектурное решение: почему выбран `Plank`
+- **Проблема:** Попытка сделать нижнюю панель на базе `EWW` не даёт нативного перетаскивания ярлыков (`Drag-and-Drop`), сворачивания окон по клику и автоматического трекинга запущенных приложений без тяжёлых скриптов.
+- **Решение:** Использован лёгкий компилируемый движок дока **`Plank`** (написан на Vala/C, работает напрямую с оконным менеджером через `libwnck`).
+- **Потребление памяти:** **~15–20 МБ RAM**, что полностью укладывается в общий жёсткий лимит системы (**< 800 МБ** на старте).
+
+---
+
+## 2. Визуальная концепция темы `SporeShelf`
+При проектировании темы для дока были убраны все «кислотные» и неоновые эффекты в пользу строгого тёмного минимализма:
+1. **Геометрия полки (Shelf):** Верхние углы скруглены (`TopRoundness=12`), а нижние углы жёстко упираются в нижний край монитора без зазора (`BottomRoundness=0`, `GapSize=0`).
+2. **Плотное облегание:** Минимальные горизонтальные отступы (`HorizPadding=4`), чтобы рамка дока аккуратно облегала иконки без пустых «ушей» по краям.
+3. **Индикация без неона:** Полностью отключены светящиеся неоновые кружки под иконками (`IndicatorSize=0`) и свечение при наведении (`GlowSize=0`). Активное окно выделяется только строгой матовой вертикальной плашкой во всю высоту дока.
+4. **Чёткий вертикальный разрез (`separator`):** Закреплённые приложения отделены от блока запущенных окон вертикальной линией:
+   - **Слева от разреза:** закреплённые базовые программы (`Файлы`, `Терминал`, `Браузер` + любые перетащенные пользователем ярлыки).
+   - **Справа от разреза:** все открытые в данный момент приложения (появляются при запуске и исчезают при закрытии).
+
+---
+
+## 3. Структура файлов и привязка к репозиторию `/home/rusl0n/spore/`
+
+Чтобы настройки дока сохранялись в репозитории дистрибутива и легко переносились в итоговый образ, файлы темы и стартовых ярлыков удобно хранить в `/home/rusl0n/spore/dock/`:
+
+```text
+/home/rusl0n/spore/dock/
+├── theme/
+│   └── dock.theme               # Файл оформления SporeShelf (линкуется в ~/.local/share/plank/themes/SporeShelf/)
+└── launchers/
+    ├── 01-files.dockitem        # Ярлык файлового менеджера (Thunar)
+    ├── 02-term.dockitem         # Ярлык терминала (xfce4-terminal)
+    ├── 03-browser.dockitem      # Ярлык браузера (Firefox)
+    └── 04-separator.dockitem    # Встроенный доклет вертикального разреза (docklet://separator)
+```
+
+---
+
+## 4. Исходный код конфигурации
+
+### Файл темы (`dock.theme`)
+Расположение в системе: `~/.local/share/plank/themes/SporeShelf/dock.theme`
+
+```ini
+[PlankTheme]
+# Верх скруглён (12px), низ ровно упирается в край экрана (0px)
+TopRoundness=12
+BottomRoundness=0
+LineWidth=1
+# Спокойная полупрозрачная обводка и тёмный матовый фон
+OuterStrokeColor=255;;255;;255;;35
+FillStartColor=16;;18;;20;;240
+FillEndColor=12;;14;;16;;248
+InnerStrokeColor=255;;255;;255;;15
+
+[PlankDockTheme]
+# Минимальные поля по бокам, чтобы док плотно облегал иконки
+HorizPadding=4
+TopPadding=4
+BottomPadding=4
+ItemPadding=5
+# Полное отключение неоновых кружков и свечения
+IndicatorSize=0
+IconShadowSize=0
+GlowSize=0
+GlowTime=0
+GlowPulseTime=0
+# Прижатие к нижнему краю экрана без зазора
+GapSize=0
+UrgentBounceHeight=0.6
+LaunchBounceHeight=0.3
+FadeOpacity=1
+ClickTime=180
+UrgentBounceTime=400
+LaunchBounceTime=400
+ActiveTime=180
+SlideTime=180
+FadeTime=180
+HideTime=180
+UrgentHueShift=0
+ItemMoveTime=250
+CascadeHide=true
+BadgeColor=45;;50;;56;;255
+```
+
+### Файл вертикального разреза (`04-separator.dockitem`)
+Расположение в системе: `~/.config/plank/dock1/launchers/04-separator.dockitem`
+
+```ini
+[PlankDockItemPreferences]
+Launcher=docklet://separator
+```
+
+---
+
+## 5. Параметры поведения (`gsettings` / `dconf`) и автозапуск
+
+### Команды применения настроек дока
+```bash
+SCHEMA="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
+
+gsettings set "\$SCHEMA" theme 'SporeShelf'
+gsettings set "\$SCHEMA" position 'bottom'
+gsettings set "\$SCHEMA" alignment 'center'
+gsettings set "\$SCHEMA" icon-size 38
+gsettings set "\$SCHEMA" zoom-enabled true
+gsettings set "\$SCHEMA" zoom-percent 118
+gsettings set "\$SCHEMA" pinned-only false
+gsettings set "\$SCHEMA" hide-mode 'intellihide'
+gsettings set "\$SCHEMA" dock-items "['01-files.dockitem', '02-term.dockitem', '03-browser.dockitem', '04-separator.dockitem']"
+```
+* **`hide-mode 'intellihide'`:** док всегда виден на рабочем столе и при работе с обычными окнами, но автоматически плавно прячется, когда окно разворачивается на весь экран и перекрывает нижнюю зону.
+* **`pinned-only false`:** разрешает отображать открытые приложения справа от вертикального разреза.
+
+### Автозапуск при входе в систему
+Файл `~/.config/autostart/spore-dock.desktop`:
+```ini
+[Desktop Entry]
+Type=Application
+Name=SPORE Dock
+Exec=plank
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+```

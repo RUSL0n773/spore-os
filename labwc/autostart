@@ -1,0 +1,24 @@
+#!/bin/sh
+# Поднимаем D-Bus сессии, если экран входа его не запустил
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    eval $(dbus-launch --sh-syntax)
+    export DBUS_SESSION_BUS_ADDRESS
+fi
+dbus-update-activation-environment --all
+
+# Чистый запуск звука (убиваем зависшие копии и стартуем по очереди)
+killall -9 pulseaudio pipewire pipewire-pulse wireplumber 2>/dev/null; rm -rf /run/user/1000/pulse/*
+killall -9 pulseaudio pipewire pipewire-pulse wireplumber 2>/dev/null; rm -rf /run/user/1000/pulse/*-pulse
+pkill -x wireplumber
+
+/usr/bin/pipewire &
+sleep 0.3
+/usr/bin/pipewire-pulse &
+sleep 0.3
+/usr/bin/wireplumber &
+
+# Обои SPORE OS
+swaybg -i "$HOME/.cache/spore/wallpaper.png" -m fill &
+
+# Панель AGS
+ags -c /home/rusl0n/spore/viget/config.js &

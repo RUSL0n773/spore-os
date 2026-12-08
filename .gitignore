@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+*.bak*
+*.iso
+*.qcow2
+.DS_Store

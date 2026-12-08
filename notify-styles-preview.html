@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>SPORE OS — Notification Styles</title>
+<style>
+  :root { --a: #478061; --rgb: 71, 128, 97; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: radial-gradient(circle at 30% 25%, rgba(var(--rgb), 0.35), transparent 55%),
+                linear-gradient(135deg, #090e0c 0%, #101d17 50%, #07090b 100%);
+    font-family: "IBM Plex Sans", "Inter", sans-serif; color: #eef2f0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+
+  /* Mock Top Bar */
+  .bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 30px;
+    background: rgba(12, 14, 18, 0.9); border-bottom: 1.5px solid rgba(var(--rgb), 0.55);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px;
+  }
+  .island {
+    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    height: 30px; background: #060709; border-radius: 0 0 12px 12px;
+    padding: 0 18px; display: flex; align-items: center; gap: 6px; font-weight: 700;
+  }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 360px); gap: 28px; z-index: 5;
+  }
+  .col {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .col-title { font-size: 13px; font-weight: 700; color: #94a3b8; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* STYLE 1: CANOPY CAPSULE (Left accent bar + deep black) */
+  .t1 {
+    background: #060709; border: 1px solid rgba(255,255,255,0.09);
+    border-left: 3.5px solid var(--a); border-radius: 10px;
+    padding: 12px 14px; display: flex; align-items: flex-start; gap: 12px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+  }
+  .t1-ic {
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+    background: rgba(var(--rgb), 0.16); border: 1px solid rgba(var(--rgb), 0.35);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* STYLE 2: SPORE CARD (Matches Canopy popups) */
+  .t2 {
+    background: rgba(15, 17, 21, 0.96); border: 1px solid rgba(var(--rgb), 0.55);
+    border-radius: 8px; padding: 11px 14px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+  }
+  .t2-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 7px; margin-bottom: 7px; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* STYLE 3: MINIMAL PILL + PROGRESS LINE */
+  .t3 {
+    position: relative; overflow: hidden;
+    background: rgba(12, 14, 18, 0.95); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px; padding: 12px 15px; display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+  }
+  .t3::after {
+    content: ""; position: absolute; bottom: 0; left: 0; width: 68%; height: 2px;
+    background: var(--a);
+  }
+
+  .app { color: var(--a); font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+  .sum { color: #ffffff; font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .bod { color: #aeb8b3; font-size: 12px; line-height: 1.35; margin-top: 3px; }
+
+  .swatches { margin-top: 28px; display: flex; gap: 10px; align-items: center; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(255,255,255,0.4); }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span>SPORE OS // Canopy</span>
+    <div class="island"><span style="color:#aeb8b3;font-weight:500">Sat, 05 Dec</span><span style="color:var(--a)">•</span><span>10:00</span></div>
+    <span>94%</span>
+  </div>
+
+  <div class="grid">
+    <!-- Variant 1 -->
+    <div class="col">
+      <div class="col-title">1. Canopy Capsule (Black + Left Bar)</div>
+      <div class="t1">
+        <div class="t1-ic">
+          <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="9.2" cy="12.5" r="5.6" fill="var(--a)"/><circle cx="16.4" cy="6.4" r="3.4" fill="var(--a)"/><circle cx="17.6" cy="17.8" r="2.3" fill="var(--a)"/></svg>
+        </div>
+        <div style="flex:1">
+          <div class="app">Telegram Desktop</div>
+          <div class="sum">rusl0n</div>
+          <div class="bod">Новый девлог по Spore Canopy v0.2 уже в канале!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Variant 2 -->
+    <div class="col">
+      <div class="col-title">2. Spore Card (Как поп-апы Canopy)</div>
+      <div class="t2">
+        <div class="t2-head">
+          <span class="app">earlyoom // Memory Guard</span>
+          <span style="font-size:10.5px;color:#8a9992">сейчас</span>
+        </div>
+        <div class="sum">Освобождено 840 МБ RAM</div>
+        <div class="bod">Завершена фоновая вкладка Firefox для защиты системы от фриза.</div>
+      </div>
+    </div>
+
+    <!-- Variant 3 -->
+    <div class="col">
+      <div class="col-title">3. Minimal Pill + Таймер-полоска</div>
+      <div class="t3">
+        <div class="t1-ic" style="border-radius:50%">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--a)" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div style="flex:1">
+          <div class="sum">Тема синхронизирована</div>
+          <div class="bod">Акцент обновлён под текущие обои</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="swatches">
+    <span style="font-size:12px;color:#8a9992">Проверить с акцентом обоев:</span>
+    <div class="sw" style="background:#478061" onclick="setA('#478061','71,128,97')"></div>
+    <div class="sw" style="background:#7aa2f7" onclick="setA('#7aa2f7','122,162,247')"></div>
+    <div class="sw" style="background:#e0af68" onclick="setA('#e0af68','224,175,104')"></div>
+    <div class="sw" style="background:#bb9af7" onclick="setA('#bb9af7','187,154,247')"></div>
+  </div>
+
+<script>
+  function setA(h, r) {
+    document.documentElement.style.setProperty('--a', h);
+    document.documentElement.style.setProperty('--rgb', r);
+  }
+</script>
+</body>
+</html>

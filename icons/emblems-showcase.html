@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>SPORE OS emblems</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 35%, #1b1f27 0%, #111317 75%);
+    color: #f3f4f6;
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+  }
+  .header { text-align: center; margin-bottom: 58px; }
+  h1 { font-size: 52px; font-weight: 800; letter-spacing: -0.02em; }
+  h1 span { color: #6cd44e; }
+  .sub { margin-top: 10px; font-size: 16px; color: #9ca3af; font-weight: 500; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 34px 36px;
+  }
+  .folder-demo {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.42));
+    transition: transform 0.18s ease;
+  }
+  .folder-demo:hover { transform: scale(1.09); }
+  .folder-demo .fld { width: 84px; height: 84px; display: block; }
+  .folder-demo .emb {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 45px;
+    height: 45px;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1><span>SPORE OS</span> emblems</h1>
+    <div class="sub">SPORE OS // Official OS icons by rusl0n</div>
+  </div>
+  <div class="grid" id="grid-folder"></div>
+  <script>
+    const names = [
+      "emblem-symbolic-link", "emblem-unreadable", "emblem-readonly", "emblem-default",
+      "emblem-important", "emblem-favorite", "emblem-shared", "emblem-synchronizing",
+      "emblem-system", "emblem-documents", "emblem-downloads", "emblem-mail",
+      "emblem-package", "emblem-photos", "emblem-urgent", "emblem-web"
+    ];
+    const gf = document.getElementById("grid-folder");
+    names.forEach(n => {
+      const df = document.createElement("div");
+      df.className = "folder-demo";
+      df.title = n;
+      df.innerHTML = `<img class="fld" src="emblems/preview-folder-blue.svg"><img class="emb" src="emblems/${n}.svg">`;
+      gf.appendChild(df);
+    });
+  </script>
+</body>
+</html>

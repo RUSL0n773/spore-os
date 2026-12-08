@@ -1,0 +1,55 @@
+[
+  {
+    "id": "thunar",
+    "name": "Файлы",
+    "classes": [
+      "thunar"
+    ],
+    "cmd": "thunar &",
+    "icon": "/home/rusl0n/.local/share/icons/spore/scalable/places/user-home.svg"
+  },
+  {
+    "id": "simplescreenrecorder",
+    "name": "Simplescreenrecorder",
+    "classes": [
+      "simplescreenrecorder"
+    ],
+    "cmd": "simplescreenrecorder &",
+    "icon": "simplescreenrecorder"
+  },
+  {
+    "id": "firefox",
+    "name": "Mozilla Firefox",
+    "classes": [
+      "firefox",
+      "firefox-esr",
+      "navigator",
+      "chromium",
+      "google-chrome",
+      "brave-browser"
+    ],
+    "cmd": "/usr/lib/firefox/firefox &",
+    "icon": "firefox"
+  },
+  {
+    "id": "terminal",
+    "name": "Терминал",
+    "classes": [
+      "xfce4-terminal",
+      "terminal",
+      "alacritty",
+      "kitty"
+    ],
+    "cmd": "xfce4-terminal &",
+    "icon": "/opt/spore/viget/icons/spore-terminal.svg"
+  },
+  {
+    "id": "happ",
+    "name": "Happ",
+    "classes": [
+      "happ"
+    ],
+    "cmd": "happ &",
+    "icon": "happ"
+  }
+]

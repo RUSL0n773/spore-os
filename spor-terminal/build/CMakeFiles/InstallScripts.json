@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/opt/spore/spor-terminal/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

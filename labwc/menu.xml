@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <menu id="root-menu" label="SPORE OS">
+    <item label="Поиск программ (Rofi)">
+      <action name="Execute" command="rofi -show drun" />
+    </item>
+    <item label="Терминал">
+      <action name="Execute" command="foot" />
+    </item>
+    <item label="Файлы (Thunar)">
+      <action name="Execute" command="thunar" />
+    </item>
+    <item label="Браузер">
+      <action name="Execute" command="xdg-open https://" />
+    </item>
+    <separator />
+    <item label="Перезагрузить конфиг WM">
+      <action name="Reconfigure" />
+    </item>
+    <item label="Выйти из сессии">
+      <action name="Exit" />
+    </item>
+    <item label="Перезагрузка">
+      <action name="Execute" command="loginctl reboot" />
+    </item>
+  </menu>
+</openbox_menu>

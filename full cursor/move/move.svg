@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <g transform="translate(64 64) scale(0.84) translate(-64 -64)">
+    <!-- Белая обводка (подложка) -->
+    <polygon points="64,18 48,34 59,34 59,59 34,59 34,48 18,64 34,80 34,69 59,69 59,94 48,94 64,110 80,94 69,94 69,69 94,69 94,80 110,64 94,48 94,59 69,59 69,34 80,34"
+             fill="#ffffff" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Тёмный крест со стрелками (#111111) -->
+    <polygon points="64,18 48,34 59,34 59,59 34,59 34,48 18,64 34,80 34,69 59,69 59,94 48,94 64,110 80,94 69,94 69,69 94,69 94,80 110,64 94,48 94,59 69,59 69,34 80,34"
+             fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

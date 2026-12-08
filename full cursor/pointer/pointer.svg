@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <g stroke="#ffffff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <!-- Основа ладони с большим пальцем -->
+    <polygon points="48,62 97,62 97,88 87,98 54,98 26,70 32,62"/>
+    <!-- Указательный палец -->
+    <rect x="48" y="24" width="10" height="40"/>
+    <!-- Три согнутых пальца -->
+    <rect x="61" y="48" width="10" height="16"/>
+    <rect x="74" y="48" width="10" height="16"/>
+    <rect x="87" y="48" width="10" height="16"/>
+  </g>
+
+  <!-- Тёмное тело (#111111) -->
+  <polygon points="48,62 97,62 97,88 87,98 54,98 26,70 32,62" fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="48" y="24" width="10" height="40" fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="61" y="48" width="10" height="16" fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="74" y="48" width="10" height="16" fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="87" y="48" width="10" height="16" fill="#111111" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

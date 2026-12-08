@@ -1,0 +1,76 @@
+(defvar wifi_selected "")
+(defvar wifi_pass "")
+
+(defwindow popup-spore :monitor 0 :geometry (geometry :x "10px" :y "34px" :width "240px" :anchor "top left") :stacking "overlay"
+  (box :class "settings-card" :orientation "v" :space-evenly false :spacing 8
+    (box :space-evenly false :spacing 8
+      (image :path "/home/rusl0n/spore/viget/icons/spore-logo.svg" :image-width 18 :image-height 18)
+      (label :class "set-title" :hexpand true :halign "start" :text "SPORE OS v0.3")
+      (button :class "set-close" :onclick "eww close popup-spore" "✕"))
+    (button :class "menu-search-btn" :onclick "eww close popup-spore && rofi -show drun &" "🔍  Поиск программ...")
+    (box :orientation "v" :space-evenly false :spacing 4
+      (button :class "menu-list-item" :onclick "eww close popup-spore && thunar &" (label :halign "start" :text "📁  Файловый менеджер"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && xfce4-terminal &" (label :halign "start" :text "💻  Терминал"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && xfce4-taskmanager &" (label :halign "start" :text "⚡  Диспетчер задач"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && eww open spore-settings" (label :halign "start" :text "🎨  Настройки панели"))
+      (button :class "menu-list-item" :onclick "eww close popup-spore && xfce4-settings-manager &" (label :halign "start" :text "⚙️  Параметры системы")))
+    (box :class "power-row" :space-evenly true :spacing 6
+      (button :class "pwr-btn" :onclick "eww close popup-spore && loginctl suspend" "Сон")
+      (button :class "pwr-btn" :onclick "eww close popup-spore && xfce4-session-logout --logout" "Выход")
+      (button :class "pwr-btn" :onclick "eww close popup-spore && loginctl reboot" "Ребут")
+      (button :class "pwr-btn danger" :onclick "eww close popup-spore && loginctl poweroff" "Выкл"))))
+
+(defwindow popup-vol :monitor 0 :geometry (geometry :x "12px" :y "34px" :width "280px" :anchor "top right") :stacking "overlay"
+  (box :class "settings-card" :orientation "v" :space-evenly false :spacing 10
+    (box :space-evenly false :spacing 8
+      (image :path vol_icon :image-width 18 :image-height 18)
+      (label :class "set-title" :hexpand true :halign "start" :text "ЗВУК И ВЫВОД")
+      (label :class "set-subtitle" :text volume)
+      (button :class "set-close" :onclick "eww close popup-vol" "✕"))
+    (box :class "set-row" :space-evenly false :spacing 8
+      (button :class "set-btn" :onclick "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" {vol_muted == "true" ? "Вкл звук" : "Муть"})
+      (scale :class "spore-scale" :hexpand true :min 0 :max 101 :value vol_num :onchange "wpctl set-volume @DEFAULT_AUDIO_SINK@ {}%"))
+    (label :class "set-subtitle" :halign "start" :text "Устройство вывода")
+    (box :orientation "v" :space-evenly false :spacing 4
+      (for s in audio_sinks
+        (button :class {s.active ? "menu-list-item active-net" : "menu-list-item"}
+                :onclick "/home/rusl0n/spore/viget/scripts/audio-menu.py set '${s.name}' && eww update audio_sinks=$(/home/rusl0n/spore/viget/scripts/audio-menu.py)"
+          (label :halign "start" :text {s.active ? "●  ${s.desc}" : "○  ${s.desc}"}))))))
+
+(defwindow popup-wifi :monitor 0 :geometry (geometry :x "12px" :y "34px" :width "300px" :anchor "top right") :stacking "overlay"
+  (box :class "settings-card" :orientation "v" :space-evenly false :spacing 10
+    (box :space-evenly false :spacing 8
+      (image :path wifi_icon :image-width 18 :image-height 18)
+      (label :class "set-title" :hexpand true :halign "start" :text "WI-FI СЕТИ")
+      (button :class {wifi_enabled == "true" ? "set-btn active" : "set-btn"} :onclick "/home/rusl0n/spore/viget/scripts/wifi-menu.py toggle" {wifi_enabled == "true" ? "ВКЛ" : "ВЫКЛ"})
+      (button :class "set-btn" :onclick "eww update wifi_list=$(/home/rusl0n/spore/viget/scripts/wifi-menu.py rescan)" "↻")
+      (button :class "set-close" :onclick "eww close popup-wifi" "✕"))
+    (box :orientation "v" :space-evenly false :spacing 4
+      (for net in wifi_list
+        (button :class {net.active ? "menu-list-item active-net" : "menu-list-item"}
+                :onclick {net.locked ? "eww update wifi_selected='${net.ssid}' wifi_pass=''" : "/home/rusl0n/spore/viget/scripts/wifi-menu.py connect '${net.ssid}'"}
+          (box :space-evenly false :spacing 6
+            (label :hexpand true :halign "start" :text {net.active ? "✓ ${net.ssid}" : net.ssid})
+            (label :class "set-subtitle" :text "${net.signal}% ${net.locked ? '🔒' : ''}")))))
+    (box :visible {wifi_selected != ""} :orientation "v" :space-evenly false :spacing 6 :class "set-row"
+      (label :class "set-subtitle" :halign "start" :text "Пароль для: ${wifi_selected}")
+      (box :space-evenly false :spacing 6
+        (input :class "spore-input" :hexpand true :password true :value wifi_pass :onchange "eww update wifi_pass='{}'")
+        (button :class "menu-search-btn" :onclick "/home/rusl0n/spore/viget/scripts/wifi-menu.py connect '${wifi_selected}' '${wifi_pass}' && eww update wifi_selected=''" "ОК")))))
+
+(defvar task_ctx_id "")
+(defvar task_ctx_name "")
+(defvar task_ctx_pinned "false")
+(defvar task_ctx_count "0")
+
+(defwindow popup-task :monitor 0 :geometry (geometry :x "54px" :y "34px" :width "210px" :anchor "top left") :stacking "overlay"
+  (box :class "settings-card" :orientation "v" :space-evenly false :spacing 6
+    (box :space-evenly false :spacing 6
+      (label :class "set-title" :hexpand true :halign "start" :text task_ctx_name)
+      (button :class "set-close" :onclick "eww close popup-task" "✕"))
+    (button :class "menu-list-item" :onclick "/home/rusl0n/spore/viget/scripts/taskbar.py pin '${task_ctx_id}' && eww close popup-task"
+      (label :halign "start" :text {task_ctx_pinned == "true" ? "📌  Открепить от панели" : "📌  Закрепить на панели"}))
+    (box :visible {task_ctx_pinned == "true"} :space-evenly true :spacing 6
+      (button :class "set-btn" :onclick "/home/rusl0n/spore/viget/scripts/taskbar.py move '${task_ctx_id}' -1" "← Влево")
+      (button :class "set-btn" :onclick "/home/rusl0n/spore/viget/scripts/taskbar.py move '${task_ctx_id}' 1" "Вправо →"))
+    (button :visible {task_ctx_count > 0} :class "pwr-btn danger" :onclick "/home/rusl0n/spore/viget/scripts/taskbar.py close '${task_ctx_id}' && eww close popup-task" "✕  Закрыть окно")))
