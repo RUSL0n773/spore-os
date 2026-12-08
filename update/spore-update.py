@@ -77,7 +77,7 @@ def apply_live_update(force=False):
 
         print("[4/4] Reloading SPORE shell in real-time...")
         sudo_user = os.environ.get("SUDO_USER")
-        if sudo_user:
+        if sudo_user and "--no-reload" not in sys.argv:
             subprocess.run(["su", "-", sudo_user, "-c", f"DISPLAY=:0 python3 {OPT_DIR}/update/spore-update.py --reload-only"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             subprocess.run(["su", "-", sudo_user, "-c", f"DISPLAY=:0 notify-send 'SPORE OS' 'Обновлено до v{info['remote']}'"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print(f"Done! SPORE OS v{info['remote']}")
