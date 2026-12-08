@@ -217,7 +217,7 @@ class UpdateWindow(Gtk.Window):
             GLib.idle_add(lambda: self.step_lbl.set_markup(f"<span foreground='#ff6b6b'>Ошибка: {e}</span>"))
 
     def _do_reboot(self, _btn):
-        if not self.demo: subprocess.Popen(["systemctl", "reboot"])
+        if not self.demo: subprocess.Popen(["loginctl", "reboot"])
         self.destroy()
 
 if __name__ == "__main__":

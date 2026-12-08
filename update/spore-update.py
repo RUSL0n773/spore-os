@@ -76,6 +76,7 @@ if [ "$1" = "post" ]; then
     sleep 0.6
     for u in $(who | awk '{print $1}' | sort -u); do
         su - "$u" -c "DISPLAY=:0 /usr/local/bin/spore-picom restart" >/dev/null 2>&1 &
+        su - "$u" -c "DISPLAY=:0 xrefresh" >/dev/null 2>&1 &
         su - "$u" -c "DISPLAY=:0 xfdesktop --reload" >/dev/null 2>&1 &
         su - "$u" -c "DISPLAY=:0 pkill -USR1 -f '[s]pore-bar.py'" >/dev/null 2>&1 &
     done

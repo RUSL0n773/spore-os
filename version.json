@@ -1,7 +1,7 @@
 {
-  "version": "0.0.2.5",
+  "version": "0.0.2.6",
   "codename": "Moss",
-  "changelog_ru": "• Добавлено кодовое имя релиза: Moss\n• Исправлена графика рабочего стола после выхода из сна (рефреш picom, xfdesktop и панели)\n• Жёстко закреплена тема иконок SPORE для всех приложений",
-  "changelog_en": "• Added release codename: Moss\n• Fixed desktop artifacts after waking from sleep\n• Enforced SPORE icon theme across all applications",
+  "changelog_ru": "• Исправлена кнопка «Перезагрузить сейчас» в Центре обновлений (loginctl reboot для Void Linux)\n• Добавлен принудительный сброс экрана (xrefresh) при выходе из сна",
+  "changelog_en": "• Fixed 'Restart Now' button in Update Center (loginctl reboot for Void Linux)\n• Added forced X11 screen refresh (xrefresh) on sleep resume",
   "xbps_packages": []
 }
