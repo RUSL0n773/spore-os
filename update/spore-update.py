@@ -20,7 +20,7 @@ def parse_ver(v):
 def check_remote():
     cfg = load_cfg()
     clean = cfg["repo_url"].rstrip("/").removesuffix(".git")
-    raw = subprocess.check_output(["curl", "-fsSL", "--max-time", "10", f"{clean}/raw/{cfg['branch']}/version.json"], text=True)
+    raw = subprocess.check_output(["curl", "-fsSL", "--max-time", "10", f"{clean}/raw/{cfg['branch']}/version.json?t={int(time.time())}"], text=True)
     remote = json.loads(raw)
     cur_v, rem_v = cfg.get("version", "0.0.2"), remote.get("version", "0.0.2")
     return {"current": cur_v, "remote": rem_v, "update_available": parse_ver(rem_v) > parse_ver(cur_v), "manifest": remote, "repo_url": cfg["repo_url"], "branch": cfg["branch"]}
