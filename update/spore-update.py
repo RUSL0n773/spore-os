@@ -70,12 +70,31 @@ def apply_live_update(force=False, update_void=True):
                 if fn == "config.jsonc" and "fastfetch" in root:
                     fp = os.path.join(root, fn)
                     import re; open(fp, "w", encoding="utf-8").write(re.sub(r"0\.0\.\d+(?:\.\d+)?", info["remote"], open(fp, encoding="utf-8").read()))
+        os.makedirs("/etc/elogind/system-sleep", exist_ok=True)
+        open("/etc/elogind/system-sleep/99-spore-resume.sh", "w").write("""#!/bin/sh
+if [ "$1" = "post" ]; then
+    sleep 0.6
+    for u in $(who | awk '{print $1}' | sort -u); do
+        su - "$u" -c "DISPLAY=:0 /usr/local/bin/spore-picom restart" >/dev/null 2>&1 &
+        su - "$u" -c "DISPLAY=:0 xfdesktop --reload" >/dev/null 2>&1 &
+        su - "$u" -c "DISPLAY=:0 pkill -USR1 -f '[s]pore-bar.py'" >/dev/null 2>&1 &
+    done
+fi
+""")
+        os.chmod("/etc/elogind/system-sleep/99-spore-resume.sh", 0o755)
+        if os.path.isdir("/usr/share/icons/spore"):
+            subprocess.run(["gtk-update-icon-cache", "-f", "-t", "/usr/share/icons/spore"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for u in os.listdir("/home"):
+            uh = f"/home/{u}"
+            if os.path.isdir(f"{uh}/.config"):
+                subprocess.run(["su", "-", u, "-c", "DISPLAY=:0 xfconf-query -c xsettings -p /Net/IconThemeName -s spore"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(["su", "-", u, "-c", "DISPLAY=:0 xfconf-query -c xsettings -p /Net/ThemeName -s spore-a"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print("STEP:95:Обновление паспорта системы...", flush=True)
         cfg = load_cfg(); cfg["version"] = info["remote"]
         os.makedirs(os.path.dirname(ETC_CFG), exist_ok=True)
         open(ETC_CFG, "w", encoding="utf-8").write(json.dumps(cfg, indent=2))
         open("/etc/os-release", "w", encoding="utf-8").write(
-            f'NAME="SPORE OS"\nID="spore"\nID_LIKE="void"\nPRETTY_NAME="SPORE OS v{info["remote"]}"\nVERSION_ID="{info["remote"]}"\nHOME_URL="{info["repo_url"]}"\n'
+            f'NAME="SPORE OS"\nID="spore"\nID_LIKE="void"\nPRETTY_NAME="SPORE OS v{info["remote"]}{(" (" + info["manifest"]["codename"] + ")") if info["manifest"].get("codename") else ""}"\nVERSION_ID="{info["remote"]}"\nVERSION_CODENAME="{info["manifest"].get("codename", "")}"\nHOME_URL="{info["repo_url"]}"\n'
         )
         print("STEP:100:Готово!", flush=True)
         return 0

@@ -78,6 +78,8 @@ def main():
         sh(["xfconf-query", "-c", "xfwm4", "-p", "/general/theme", "-s", "Default"])
         time.sleep(0.2)
         sh(["xfconf-query", "-c", "xfwm4", "-p", "/general/theme", "-s", "spore-wm"])
+    sh(["xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-s", "spore"])
+    sh(["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName", "-s", "spore-a"])
     except Exception:
         log("xfwm4: " + traceback.format_exc())
 

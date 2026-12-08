@@ -1,6 +1,7 @@
 {
-  "version": "0.0.2.3",
-  "changelog_ru": "• Исправлена блокировка экрана и выход из сна (исправлен путь xflock4)\n• Добавлен фирменный заголовок загрузки SPORE OS (rusl0n • Fern)\n• Обновлена версия системы в sporefetch",
-  "changelog_en": "• Fixed screen lock and sleep resume (fixed xflock4 path)\n• Added SPORE OS (rusl0n • Fern) boot banner\n• Updated OS version display in sporefetch",
+  "version": "0.0.2.5",
+  "codename": "Moss",
+  "changelog_ru": "• Добавлено кодовое имя релиза: Moss\n• Исправлена графика рабочего стола после выхода из сна (рефреш picom, xfdesktop и панели)\n• Жёстко закреплена тема иконок SPORE для всех приложений",
+  "changelog_en": "• Added release codename: Moss\n• Fixed desktop artifacts after waking from sleep\n• Enforced SPORE icon theme across all applications",
   "xbps_packages": []
 }

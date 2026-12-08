@@ -180,7 +180,7 @@ class UpdateWindow(Gtk.Window):
         def _ui():
             m = data.get("manifest", {})
             chg = m.get(f"changelog_{self.lang}") or m.get("changelog_ru") or "—"
-            self.ver_lbl.set_text(f"v{data.get('current', '0.0.2')}   →   v{data.get('remote', '0.0.2')}")
+            cn = m.get("codename", ""); suffix = f" ({cn})" if cn else ""; self.ver_lbl.set_text(f"v{data.get('current', '0.0.2')}   →   v{data.get('remote', '0.0.2')}{suffix}")
             self.chg_lbl.set_text(chg)
             if not data.get("update_available") and not self.demo:
                 self.hdr_lbl.set_markup(f"<span size='x-large' weight='bold'>{self.t['uptodate']}</span>")
