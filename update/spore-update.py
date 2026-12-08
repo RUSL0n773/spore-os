@@ -3,7 +3,7 @@ import os, sys, json, time, shutil, tempfile, subprocess, urllib.request
 
 ETC_CFG = "/etc/spore/update.json"
 OPT_DIR = "/opt/spore"
-DEFAULT_REPO = "https://github.com"
+DEFAULT_REPO = "https://github.com/RUSL0n773/spore-os"
 DEFAULT_BRANCH = "main"
 
 def load_cfg():
@@ -21,8 +21,8 @@ def parse_ver(v):
 
 def raw_manifest_url(repo_url, branch):
     clean = repo_url.rstrip("/").removesuffix(".git")
-    if "https://github.com" in clean:
-        slug = clean.split("https://github.com", 1)[1]
+    if "https://github.com/RUSL0n773/spore-os" in clean:
+        slug = clean.split("https://github.com/RUSL0n773/spore-os", 1)[1]
         return f"https://githubusercontent.com{slug}/{branch}/version.json"
     return f"{clean}/raw/{branch}/version.json"
 
