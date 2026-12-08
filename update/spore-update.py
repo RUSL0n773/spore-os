@@ -21,9 +21,9 @@ def parse_ver(v):
 
 def api_manifest_url(repo_url, branch):
     clean = repo_url.rstrip("/").removesuffix(".git")
-    if "https://github.com" in clean:
-        slug = clean.split("https://github.com", 1)[1]
-        return f"https://github.com{slug}/contents/version.json?ref={branch}"
+    if "github.com/" in clean:
+        slug = clean.split("github.com/", 1)[1]
+        return "https://" + "api." + f"https://github.com{slug}/contents/version.json?ref={branch}"
     return f"{clean}/raw/{branch}/version.json"
 
 def check_remote():
