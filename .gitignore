@@ -5,3 +5,12 @@ __pycache__/
 *.iso
 *.qcow2
 .DS_Store
+
+# Внутренние доки, архивы и черновики (остаются только локально на ПК)
+*.md
+!README.md
+docs/
+_archive/
+screenshot/
+*.html
+*.log
