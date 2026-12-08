@@ -54,6 +54,11 @@ def apply_live_update(force=False, update_void=True):
             for fn in os.listdir(f"{OPT_DIR}/applications"):
                 if fn.endswith(".desktop"):
                     shutil.copy2(f"{OPT_DIR}/applications/{fn}", f"/usr/share/applications/{fn}")
+        if os.path.exists(f"{OPT_DIR}/icons/ensure_icons.py"):
+            subprocess.run(["python3", f"{OPT_DIR}/icons/ensure_icons.py"], check=False)
+        subprocess.run(["gtk-update-icon-cache", "-f", "-t", "/usr/share/icons/hicolor"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["chown", "-R", "root:root", OPT_DIR], check=False)
+        subprocess.run(["chmod", "-R", "a+rX", OPT_DIR], check=False)
         print("STEP:95:Обновление паспорта системы...", flush=True)
         cfg = load_cfg(); cfg["version"] = info["remote"]
         os.makedirs(os.path.dirname(ETC_CFG), exist_ok=True)
