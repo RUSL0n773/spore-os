@@ -1,7 +1,7 @@
 {
-  "version": "0.0.2.7",
+  "version": "0.0.2.8",
   "codename": "Moss",
-  "changelog_ru": "• Устранена пиксельная каша после выхода из сна (перезапуск xfdesktop + picom)\n• Включён бесшовный автовход через Spore Lock без белого окна LightDM\n• Тёмно-зелёный акцент Fern в приветствии загрузки",
-  "changelog_en": "• Fixed pixel artifacts after sleep resume (xfdesktop + picom reset)\n• Enforced seamless login via Spore Lock without white LightDM greeter\n• Dark-green Fern accent in boot banner",
+  "changelog_ru": "• Исправлена синхронизация разрешения экрана (xrandr --auto) после выхода из сна",
+  "changelog_en": "• Fixed display stride sync (xrandr --auto) on sleep resume",
   "xbps_packages": []
 }

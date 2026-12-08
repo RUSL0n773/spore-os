@@ -75,7 +75,7 @@ def apply_live_update(force=False, update_void=True):
 if [ "$1" = "post" ]; then
     sleep 0.7
     for u in $(who | awk '{print $1}' | sort -u); do
-        su - "$u" -c "DISPLAY=:0 pkill -x xfdesktop; sleep 0.2; DISPLAY=:0 xfdesktop >/dev/null 2>&1 &" >/dev/null 2>&1
+        su - "$u" -c "DISPLAY=:0 xrandr --auto; sleep 0.2; DISPLAY=:0 pkill -x xfdesktop; sleep 0.2; DISPLAY=:0 xfdesktop >/dev/null 2>&1 &" >/dev/null 2>&1
         su - "$u" -c "DISPLAY=:0 /usr/local/bin/spore-picom restart" >/dev/null 2>&1 &
         su - "$u" -c "DISPLAY=:0 pkill -USR1 -f '[s]pore-bar.py'" >/dev/null 2>&1 &
     done
