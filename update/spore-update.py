@@ -3,7 +3,7 @@ import os, sys, json, time, shutil, tempfile, subprocess
 
 ETC_CFG = "/etc/spore/update.json"
 OPT_DIR = "/opt/spore"
-DEFAULT_REPO = "https://github.com"
+DEFAULT_REPO = "https://github.com/RUSL0n773/spore-os"
 DEFAULT_BRANCH = "main"
 
 def load_cfg():
