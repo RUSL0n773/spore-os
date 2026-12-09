@@ -12,6 +12,21 @@ import recovery_net as rnet
 import recovery_backend as rback
 
 DRY_RUN = ("--dry-run" in sys.argv) or (os.geteuid() != 0)
+DEV_SIMULATE_OFFLINE = True
+
+def _init_locales(s):
+    import json
+    s["ru"]["m0_locked_tip"] = "Подключитесь к интернету, чтобы продолжить установку."
+    s["en"]["m0_locked_tip"] = "Connect to the internet to continue installation."
+    s["de"]["m0_locked_tip"] = "Stellen Sie eine Internetverbindung her, um fortzufahren."
+    for k, v in s.items():
+        fp = f"/opt/spore/installer/locales/{k}.json"
+        if not os.path.exists(fp):
+            open(fp, "w", encoding="utf-8").write(json.dumps(v, ensure_ascii=False, indent=2))
+    for fp in glob.glob("/opt/spore/installer/locales/*.json"):
+        c = os.path.splitext(os.path.basename(fp))[0]
+        s.setdefault(c, {}).update(json.load(open(fp, encoding="utf-8")))
+    return s
 
 STRINGS = {
     "ru": {
@@ -65,7 +80,11 @@ STRINGS = {
     }
 }
 
+STRINGS = _init_locales(STRINGS)
 CSS = """
+.mac-row-disabled { opacity: 0.42; background-color: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 14px; }
+.mac-row-disabled-sel { opacity: 0.58; background-color: rgba(255,255,255,0.06); border: 1px solid rgba(255,105,97,0.5); border-radius: 10px; padding: 10px 14px; }
+.net-lock-banner { background-color: rgba(255,105,97,0.14); border: 1px solid rgba(255,105,97,0.4); border-radius: 8px; padding: 6px 12px; color: #ff8a84; font-size: 12px; }
 .ava-sheet { background-color: #282a2f; border: none; }
 combobox button { background-image: none; background-color: rgba(22, 23, 27, 0.92); border: 1px solid rgba(255,255,255,0.16); border-radius: 7px; padding: 6px 10px; color: #ffffff; font-size: 13px; }
 .warn-box-red { background-color: rgba(255, 105, 97, 0.12); border: 1px solid rgba(255, 105, 97, 0.35); border-radius: 10px; padding: 10px 12px; }
@@ -174,19 +193,29 @@ def fetch_os_size_gb():
 
 def fetch_github_releases(lang="en"):
     import json, urllib.request
-    base = [
-        {"id": "main", "name": "SPORE OS 0.0.3 «Lichen»", "desc": {"ru": "Актуальная основная ветка (GitHub main)", "en": "Latest main branch build (GitHub main)", "de": "Aktueller Hauptzweig (GitHub main)"}.get(lang, "Latest main branch build (GitHub main)"), "color": (0.64, 1.0, 0.07), "branch": "main"}
+    fb = [
+        {"id": "0.0.3", "name": "SPORE OS 0.0.3 «Lichen»", "desc": {"ru": "Актуальный релиз • 1.8 ГБ • Мин: 2 ГБ ОЗУ, 12 ГБ диск", "en": "Latest release • 1.8 GB • Min: 2 GB RAM, 12 GB disk", "de": "Aktuelles Release • 1,8 GB • Min: 2 GB RAM, 12 GB Speicher"}.get(lang, "Latest release • 1.8 GB • Min: 2 GB RAM, 12 GB disk"), "color": (0.64, 1.0, 0.07), "branch": "main", "url": ""},
+        {"id": "0.0.2", "name": "SPORE OS 0.0.2 «Sprout»", "desc": {"ru": "Предыдущая сборка • 1.6 ГБ • Мин: 2 ГБ ОЗУ, 10 ГБ диск", "en": "Previous build • 1.6 GB • Min: 2 GB RAM, 10 GB disk", "de": "Vorheriger Build • 1,6 GB • Min: 2 GB RAM, 10 GB Speicher"}.get(lang, "Previous build • 1.6 GB • Min: 2 GB RAM, 10 GB disk"), "color": (0.35, 0.78, 1.0), "branch": "v0.0.2", "url": ""}
     ]
     try:
         req = urllib.request.Request("https://githubusercontent.com", headers={"User-Agent": "SPORE-Recovery"})
-        with urllib.request.urlopen(req, timeout=3) as r:
-            data = json.loads(r.read().decode())
-            v = data.get("version", "0.0.3")
-            c = data.get("codename", "Lichen")
-            base[0]["name"] = f"SPORE OS {v} «{c}»"
+        with urllib.request.urlopen(req, timeout=4) as r:
+            items = json.loads(r.read().decode()).get("releases", [])
+            if items:
+                out = []
+                for idx, rel in enumerate(items):
+                    dm = rel.get("desc", {})
+                    dt = dm.get(lang, dm.get("en", "")) if isinstance(dm, dict) else str(dm)
+                    rq = rel.get("requirements", {})
+                    if rq:
+                        sz = f" • {rel['size']}" if rel.get("size") else ""
+                        dt = f"{dt}{sz} • RAM {rq.get('ram','2 GB')} / Disk {rq.get('disk','12 GB')}"
+                    col = tuple(rel.get("color", [0.64, 1.0, 0.07] if idx == 0 else [0.35, 0.78, 1.0]))
+                    out.append({"id": rel.get("version", f"r{idx}"), "name": rel.get("name", ""), "desc": dt, "color": col, "branch": rel.get("branch", "main"), "url": rel.get("sfs_url", "")})
+                return out
     except Exception:
         pass
-    return base
+    return fb
 
 def make_round_ver_icon(rgb):
     da = Gtk.DrawingArea()
@@ -452,12 +481,17 @@ class SporeRecoveryApp(Gtk.Window):
             if k == Gdk.KEY_Down: self._sel_welcome_lang((self.wl_idx + 1) % 3); return True
             if k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter): self._apply_welcome_lang(); return True
         if pg == "menu":
-            if k == Gdk.KEY_Up: self._select_menu_row((self.menu_idx - 1) % 4); return True
-            if k == Gdk.KEY_Down: self._select_menu_row((self.menu_idx + 1) % 4); return True
+            if k in (Gdk.KEY_Up, Gdk.KEY_ISO_Left_Tab): self._select_menu_row((self.menu_idx - 1) % 4); self.menu_ebs[self.menu_idx].grab_focus(); return True
+            if k in (Gdk.KEY_Down, Gdk.KEY_Tab): self._select_menu_row((self.menu_idx + 1) % 4); self.menu_ebs[self.menu_idx].grab_focus(); return True
             if k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter): self._on_menu_continue(); return True
         elif pg == "versions":
+            if k in (Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab) and getattr(self, "ver_rows", []):
+                cur = next((i for i, r in enumerate(self.ver_rows) if r.get_style_context().has_class("mac-row-sel")), 0)
+                nxt = (cur + (-1 if k in (Gdk.KEY_Up, Gdk.KEY_ISO_Left_Tab) else 1)) % len(self.ver_rows)
+                self.ver_rows[nxt].get_parent().emit("button-press-event", Gdk.Event.new(Gdk.EventType.BUTTON_PRESS))
+                return True
             if k == Gdk.KEY_Escape: self._switch_page("menu"); return True
-            if k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter): self._check_net_before_disks(); return True
+            if k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter): self._go_disks(); return True
         elif pg == "disks":
             if k in (Gdk.KEY_Up, Gdk.KEY_Down) and getattr(self, "disk_devs", []):
                 cur = self.disk_devs.index(self.sel_disk) if self.sel_disk in self.disk_devs else 0
@@ -492,6 +526,11 @@ class SporeRecoveryApp(Gtk.Window):
         brand.pack_start(lbl, False, False, 0)
         bar.pack_start(brand, False, False, 0)
 
+        self.sim_offline = False
+        if DEV_SIMULATE_OFFLINE:
+            self.btn_sim = Gtk.Button(label="SIM: LIVE"); self.btn_sim.get_style_context().add_class("top-item")
+            self.btn_sim.set_tooltip_text("Тест: имитация отсутствия интернета")
+            self.btn_sim.connect("clicked", self._toggle_sim); bar.pack_end(self.btn_sim, False, False, 0)
         self.btn_net = Gtk.Button(label="...")
         self.btn_net.get_style_context().add_class("top-item")
         self.btn_net.connect("clicked", lambda *_: self._go_wifi())
@@ -568,8 +607,15 @@ class SporeRecoveryApp(Gtk.Window):
         self._build_pages(); self.stack.show_all()
         self.stack.set_visible_child_name(cur); self._update_net_badge()
 
+    def _eff_online(self): return bool(getattr(self, "online", False)) and not getattr(self, "sim_offline", False)
+    def _toggle_sim(self, *_):
+        self.sim_offline = not getattr(self, "sim_offline", False)
+        if hasattr(self, "btn_sim"): self.btn_sim.set_label("SIM: OFFLINE" if self.sim_offline else "SIM: LIVE")
+        if hasattr(self, "btn_sim_menu"): self.btn_sim_menu.set_label("Тест: Вернуть инет" if self.sim_offline else "Тест: Нет инета")
+        self._update_net_badge(); self._select_menu_row(getattr(self, "menu_idx", 0))
     def _make_mac_row(self, kind, title, sub, idx):
-        eb = Gtk.EventBox()
+        eb = Gtk.EventBox(); eb.set_can_focus(True)
+        eb.connect("focus-in-event", lambda *_: (self._select_menu_row(idx), eb.trigger_tooltip_query() if (idx == 0 and not self._eff_online()) else None, False)[-1])
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=15)
         box.get_style_context().add_class("mac-row-sel" if self.menu_idx == idx else "mac-row")
         box.pack_start(make_icon_widget(kind), False, False, 0)
@@ -586,11 +632,15 @@ class SporeRecoveryApp(Gtk.Window):
         return eb, box
 
     def _select_menu_row(self, idx):
-        self.menu_idx = idx
+        self.menu_idx = idx; ok = self._eff_online(); tip = self.t("m0_locked_tip") if not ok else ""
         for i, b in enumerate(self.menu_boxes):
             ctx = b.get_style_context()
-            ctx.remove_class("mac-row"); ctx.remove_class("mac-row-sel")
-            ctx.add_class("mac-row-sel" if i == idx else "mac-row")
+            for c in ("mac-row", "mac-row-sel", "mac-row-disabled", "mac-row-disabled-sel"): ctx.remove_class(c)
+            ctx.add_class(("mac-row-disabled-sel" if i == idx else "mac-row-disabled") if (i == 0 and not ok) else ("mac-row-sel" if i == idx else "mac-row"))
+        if getattr(self, "menu_ebs", None): self.menu_ebs[0].set_tooltip_text(tip)
+        if hasattr(self, "net_warn_lbl"): self.net_warn_lbl.set_text(tip); self.net_warn_lbl.set_visible(not ok)
+        if hasattr(self, "b_menu_cont"):
+            can = (idx != 0) or ok; self.b_menu_cont.set_sensitive(can); self.b_menu_cont.set_tooltip_text(tip if not can else "")
 
     def _build_pages(self):
         # -1. Initial Installer Language Chooser (EN -> RU -> DE)
@@ -639,15 +689,20 @@ class SporeRecoveryApp(Gtk.Window):
         self.stack.add_named(p_wl, "welcome_lang")
 
         p0 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self.menu_boxes = []
+        self.menu_boxes, self.menu_ebs = [], []
         items = [("spore", "m0_t", "m0_s"), ("wifi", "m1_t", "m1_s"), ("doc", "m2_t", "m2_s"), ("term", "m3_t", "m3_s")]
         for idx, (k, tk, sk) in enumerate(items):
             eb, box = self._make_mac_row(k, self.t(tk), self.t(sk), idx)
-            self.menu_boxes.append(box); p0.pack_start(eb, False, False, 0)
+            self.menu_ebs.append(eb); self.menu_boxes.append(box); p0.pack_start(eb, False, False, 0)
         nav0 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        b_cont = Gtk.Button(label=self.t("cont")); b_cont.get_style_context().add_class("btn-mac")
-        b_cont.connect("clicked", self._on_menu_continue)
-        nav0.pack_end(b_cont, False, False, 0); p0.pack_end(nav0, False, False, 0)
+        self.net_warn_lbl = Gtk.Label(xalign=0); self.net_warn_lbl.set_line_wrap(True); self.net_warn_lbl.get_style_context().add_class("net-lock-banner"); self.net_warn_lbl.set_no_show_all(True); p0.pack_start(self.net_warn_lbl, False, False, 2)
+        self.b_menu_cont = Gtk.Button(label=self.t("cont")); self.b_menu_cont.get_style_context().add_class("btn-mac"); self.b_menu_cont.connect("clicked", self._on_menu_continue)
+        if DEV_SIMULATE_OFFLINE:
+            self.btn_sim_menu = Gtk.Button(label="Тест: Нет инета")
+            self.btn_sim_menu.get_style_context().add_class("btn-mac")
+            self.btn_sim_menu.connect("clicked", self._toggle_sim)
+            nav0.pack_start(self.btn_sim_menu, False, False, 0)
+        nav0.pack_end(self.b_menu_cont, False, False, 0); GLib.idle_add(lambda: self._select_menu_row(0) or False); p0.pack_end(nav0, False, False, 0)
         self.stack.add_named(p0, "menu")
         self._build_subpages()
 
@@ -692,7 +747,7 @@ class SporeRecoveryApp(Gtk.Window):
         bbv = Gtk.Button(label=self.t("back")); bbv.get_style_context().add_class("btn-mac")
         bbv.connect("clicked", lambda *_: self._switch_page("menu"))
         self.bv_next = Gtk.Button(label=self.t("cont")); self.bv_next.get_style_context().add_class("btn-lime")
-        self.bv_next.connect("clicked", lambda *_: self._check_net_before_disks())
+        self.bv_next.connect("clicked", lambda *_: self._go_disks())
         nav_v.pack_start(bbv, False, False, 0); nav_v.pack_end(self.bv_next, False, False, 0)
         p_ver.pack_end(nav_v, False, False, 0); self.stack.add_named(p_ver, "versions")
 
@@ -738,7 +793,7 @@ class SporeRecoveryApp(Gtk.Window):
         # 2.5 Disk Partition Options
         p_dopt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         dhb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
-        dhb.pack_start(make_icon_widget("disk"), False, False, 0)
+        dhb.pack_start(_svg_img("recovery-disk.svg", 40), False, False, 0)
         dtb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); dtb.set_valign(Gtk.Align.CENTER)
         self.lbl_dtitle = Gtk.Label(xalign=0); self.lbl_dtitle.get_style_context().add_class("h-title")
         self.lbl_dinfo = Gtk.Label(xalign=0); self.lbl_dinfo.get_style_context().add_class("row-sub")
@@ -992,17 +1047,18 @@ class SporeRecoveryApp(Gtk.Window):
         elif self.menu_idx == 3:
             subprocess.Popen(["xfce4-terminal"], start_new_session=True, close_fds=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
+            if not self._eff_online(): self._select_menu_row(0); return
             self._go_versions()
 
     def _refresh_net_async(self):
         threading.Thread(target=lambda: GLib.idle_add(self._set_online, rnet.check_internet()), daemon=True).start()
 
     def _set_online(self, ok):
-        self.online = ok; self._update_net_badge()
+        self.online = ok; self._update_net_badge(); self._select_menu_row(getattr(self, "menu_idx", 0))
 
     def _update_net_badge(self):
-        dot = "<span foreground='#a3ff12'>●</span> " if self.online else "<span foreground='#ff6961'>●</span> "
-        self.btn_net.get_child().set_markup(dot + self.t("net_ok" if self.online else "net_no"))
+        eff = self._eff_online(); dot = "<span foreground='#a3ff12'>●</span> " if eff else "<span foreground='#ff6961'>●</span> "
+        self.btn_net.get_child().set_markup(dot + self.t("net_ok" if eff else "net_no"))
 
     def _go_wifi(self):
         self._switch_page("wifi", self._populate_wifi)
@@ -1150,7 +1206,7 @@ class SporeRecoveryApp(Gtk.Window):
         self.disk_devs = []
         for d in disks:
             eb = Gtk.EventBox(); box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14); box.get_style_context().add_class("mac-row")
-            box.pack_start(make_icon_widget("disk"), False, False, 0)
+            box.pack_start(_svg_img("recovery-disk.svg", 40), False, False, 0)
             vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); vb.set_valign(Gtk.Align.CENTER)
             l1 = Gtk.Label(label=f"{d['model']} ({d['size_gb']} GB)", xalign=0); l1.get_style_context().add_class("row-title")
             l2 = Gtk.Label(label=d["dev"], xalign=0); l2.get_style_context().add_class("row-sub")

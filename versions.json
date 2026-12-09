@@ -1,0 +1,25 @@
+{
+  "latest": "0.0.2",
+  "releases": [
+    {
+      "version": "0.0.2",
+      "codename": "Sprout",
+      "name": "SPORE OS 0.0.2 «Sprout»",
+      "channel": "stable",
+      "branch": "v0.0.2",
+      "size": "1.9 GB",
+      "color": [0.64, 1.0, 0.07],
+      "sfs_url": "https://github.com",
+      "requirements": {
+        "ram": "2 GB",
+        "disk": "10 GB",
+        "arch": "x86_64"
+      },
+      "desc": {
+        "ru": "Тестовый релиз из GitHub Releases",
+        "en": "Test release from GitHub Releases",
+        "de": "Test-Release aus GitHub Releases"
+      }
+    }
+  ]
+}
