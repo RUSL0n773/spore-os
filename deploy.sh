@@ -14,6 +14,11 @@ HOME_URL="https://github.com"
 OSREL
 cp /etc/os-release /usr/lib/os-release 2>/dev/null || true
 
+cat << 'ISSUE' > /etc/issue
+SPORE OS 0.0.3 (Lichen) (\l)
+
+ISSUE
+
 if [ -f /etc/default/grub ]; then
     sed -i 's|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR="SPORE OS"|' /etc/default/grub
     grep -q '^GRUB_DISTRIBUTOR=' /etc/default/grub || echo 'GRUB_DISTRIBUTOR="SPORE OS"' >> /etc/default/grub
@@ -26,17 +31,22 @@ exec python3 /opt/spore/lock/spore-lock.py
 LOCK
 chmod +x /usr/local/bin/xflock4
 
-if [ ! -f /usr/local/bin/spore-picom ]; then
-    cat << 'PICOM' > /usr/local/bin/spore-picom
+cat << 'PICOM' > /usr/local/bin/spore-picom
 #!/bin/sh
 pkill -x picom 2>/dev/null || true
 sleep 0.2
-exec picom --backend glx --vsync -b
+picom --backend glx --vsync -b 2>/dev/null || exec picom --backend xrender -b
 PICOM
-    chmod +x /usr/local/bin/spore-picom
+chmod +x /usr/local/bin/spore-picom
+
+# --- 3. Ярлыки приложений SPORE для системного поиска ---
+if [ -d /opt/spore/applications ]; then
+    mkdir -p /usr/share/applications
+    cp -f /opt/spore/applications/*.desktop /usr/share/applications/ 2>/dev/null || true
+    sed -i 's|/home/rusl0n/spore|/opt/spore|g' /usr/share/applications/spore-*.desktop 2>/dev/null || true
 fi
 
-# --- 3. Тема экрана входа LightDM WebKit2 Greeter ---
+# --- 4. Тема экрана входа LightDM WebKit2 Greeter ---
 if [ -d /opt/spore/greeter ] && [ -d /usr/share/lightdm-webkit/themes ]; then
     rm -rf /usr/share/lightdm-webkit/themes/spore
     cp -r /opt/spore/greeter /usr/share/lightdm-webkit/themes/spore
@@ -49,11 +59,21 @@ if [ -d /opt/spore/greeter ] && [ -d /usr/share/lightdm-webkit/themes ]; then
     fi
 fi
 
-# --- 4. Настройка профиля пользователя и /etc/skel ---
+# --- 5. Настройка профиля пользователя и /etc/skel ---
 setup_home() {
     H="$1"
     U="$2"
-    mkdir -p "$H/.config/autostart" "$H/.config/spore" "$H/.cache/spore" "$H/.icons" "$H/.themes"
+    mkdir -p "$H/.config/autostart" "$H/.config/spore" "$H/.cache/spore" "$H/.icons" "$H/.themes" "$H/.config/xfce4/xfconf/xfce-perchannel-xml"
+
+    # Отключаем дефолтные иконки рабочего стола Xfce4
+    cat << 'XFDESK' > "$H/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-desktop" version="1.0">
+  <property name="desktop-icons" type="empty">
+    <property name="style" type="int" value="0"/>
+  </property>
+</channel>
+XFDESK
 
     # Копируем дефолтные конфиги SPORE (обои, тема, блокировка)
     if [ -d /opt/spore/skel_defaults ]; then
@@ -63,6 +83,7 @@ setup_home() {
     # Копируем автозапуск виджетов, панели, уведомлений и блокировщика
     if [ -d /opt/spore/deploy/autostart ]; then
         cp -f /opt/spore/deploy/autostart/*.desktop "$H/.config/autostart/"
+        sed -i 's|/home/rusl0n/spore|/opt/spore|g' "$H/.config/autostart/"*.desktop 2>/dev/null || true
     fi
 
     # Отключаем стандартную панель Xfce4, чтобы не мешала SPORE Bar
