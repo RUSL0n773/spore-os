@@ -10,7 +10,7 @@ BASE_PKGS = [
     "xfce4-terminal", "picom", "lightdm", "lightdm-gtk-greeter", "lightdm-webkit2-greeter", "elogind", "polkit", "dbus",
     "python3", "python3-gobject", "python3-xlib", "python3-Pillow", "python3-psutil",
     "cairo", "pango", "librsvg", "xcursorgen", "xsetroot", "xprop", "xdotool", "xss-lock",
-    "pipewire", "alsa-pipewire", "wireplumber", "NetworkManager", "bluez", "font-ibm-plex-ttf", "font-inter", "noto-fonts-ttf", "noto-fonts-emoji", "dejavu-fonts-ttf", "xrdb", "xrandr", "wmctrl", "xwininfo", "xclip", "setxkbmap", "feh", "flameshot", "librsvg-utils", "sassc", "papirus-icon-theme", "brightnessctl", "udisks2", "xdg-utils", "python3-cairo", "python3-dbus", "python3-evdev", "python3-pyxdg", "python3-requests", "curl", "git", "rsync"
+    "pipewire", "alsa-pipewire", "wireplumber", "NetworkManager", "bluez", "font-ibm-plex-ttf", "font-inter", "noto-fonts-ttf", "noto-fonts-emoji", "dejavu-fonts-ttf", "xrdb", "xrandr", "wmctrl", "xwininfo", "xclip", "setxkbmap", "feh", "flameshot", "librsvg-utils", "sassc", "papirus-icon-theme", "brightnessctl", "udisks2", "xdg-utils", "python3-cairo", "python3-dbus", "python3-evdev", "python3-xdg", "python3-requests", "curl", "git", "rsync"
 ]
 
 def is_uefi():
