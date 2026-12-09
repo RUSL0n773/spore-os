@@ -13,19 +13,25 @@ SIZES = (16, 24, 32, 48, 64)
 def render_places_pngs():
     if not PLACES_DIR.is_dir():
         return
+    from concurrent.futures import ThreadPoolExecutor
+    tasks = []
     for svg in PLACES_DIR.glob("*.svg"):
         if svg.is_symlink() or not svg.name.isascii():
             continue
         stem = svg.stem
+        st_m = svg.stat().st_mtime
         for sz in SIZES:
             out_dir = THEME_DIR / f"{sz}x{sz}/places"
             out_dir.mkdir(parents=True, exist_ok=True)
             out_png = out_dir / f"{stem}.png"
-            if not out_png.exists() or svg.stat().st_mtime > out_png.stat().st_mtime:
-                subprocess.run(
-                    ["rsvg-convert", "-w", str(sz), "-h", str(sz), str(svg), "-o", str(out_png)],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False
-                )
+            if not out_png.exists() or st_m > out_png.stat().st_mtime:
+                tasks.append((str(sz), str(svg), str(out_png)))
+    if tasks:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            list(ex.map(lambda t: subprocess.run(
+                ["rsvg-convert", "-w", t[0], "-h", t[0], t[1], "-o", t[2]],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False
+            ), tasks))
 
 def fix_icons(force=False):
     need_sync = force

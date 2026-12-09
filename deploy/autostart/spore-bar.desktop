@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Bar
+Exec=python3 /opt/spore/viget/spore-bar.py
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

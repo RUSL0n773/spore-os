@@ -1089,3 +1089,13 @@ class SporeBar(Gtk.Window):
         return True
 
 win = SporeBar(); win.connect("destroy", Gtk.main_quit); win.show_all(); win.c_stack.set_visible_child_name("clock"); win.date_stack.set_visible_child_name("date"); win.sync_tray_layout(); GLib.timeout_add(150, win.set_struts); Gtk.main()
+
+
+try:
+    import json as _j, subprocess as _sp, os as _os
+    _wc = _j.load(open(_os.path.expanduser("~/.config/spore/wallpaper_schedule.json"))) if _os.path.exists(_os.path.expanduser("~/.config/spore/wallpaper_schedule.json")) else {}
+    _ac = _j.load(open(_os.path.expanduser("~/.config/spore/appearance.json"))) if _os.path.exists(_os.path.expanduser("~/.config/spore/appearance.json")) else {}
+    if _sp.run(["pgrep", "-f", "[w]all_scheduler.py"], stdout=_sp.DEVNULL).returncode != 0:
+        _sp.Popen(["python3", "/opt/spore/settings/wall_scheduler.py"], stdin=_sp.DEVNULL, stdout=_sp.DEVNULL, stderr=_sp.DEVNULL, start_new_session=True, close_fds=True)
+except Exception:
+    pass

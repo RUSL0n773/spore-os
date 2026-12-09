@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Update Notifier
+Exec=python3 /opt/spore/update/spore-update-notify.py
+X-GNOME-Autostart-enabled=true

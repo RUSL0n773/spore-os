@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Clock Daemon
+Exec=python3 /opt/spore/clock/clock_daemon.py
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

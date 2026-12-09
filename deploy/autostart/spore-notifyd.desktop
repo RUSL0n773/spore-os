@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Notification Daemon
+Exec=sh -c "sleep 1 && pkill -9 -x xfce4-notifyd 2>/dev/null; exec python3 /opt/spore/viget/spore-notifyd.py"
+OnlyShowIn=XFCE;

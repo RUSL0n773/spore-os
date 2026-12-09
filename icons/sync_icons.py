@@ -144,15 +144,27 @@ def sync():
             os.makedirs(sc_dir, exist_ok=True)
             for n in names:
                 _atomic_copy(src, os.path.join(sc_dir, f"{n}.svg"))
+        src_mtime = os.path.getmtime(src)
         for sz in (16, 24, 32, 48, 64):
+            need_png = False
+            for cat in cats:
+                d = os.path.join(THEME_BASE, f"{sz}x{sz}/{cat}")
+                for n in names:
+                    p_png = os.path.join(d, f"{n}.png")
+                    if not os.path.exists(p_png) or os.path.getmtime(p_png) < src_mtime:
+                        need_png = True
+                        break
+                if need_png:
+                    break
             tmp_p = f"/tmp/spore_sync_{sz}.png"
-            subprocess.run(["rsvg-convert", "-w", str(sz), "-h", str(sz), src, "-o", tmp_p], check=False)
+            if need_png:
+                subprocess.run(["rsvg-convert", "-w", str(sz), "-h", str(sz), src, "-o", tmp_p], check=False)
             for cat in cats:
                 d = os.path.join(THEME_BASE, f"{sz}x{sz}/{cat}")
                 os.makedirs(d, exist_ok=True)
                 for n in names:
                     _atomic_copy(src, os.path.join(d, f"{n}.svg"))
-                    if os.path.exists(tmp_p):
+                    if need_png and os.path.exists(tmp_p):
                         _atomic_copy(tmp_p, os.path.join(d, f"{n}.png"))
             if os.path.exists(tmp_p):
                 os.remove(tmp_p)

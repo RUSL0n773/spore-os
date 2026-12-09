@@ -293,9 +293,14 @@ def build_wall_page():
             dt, nt = saved["day_time"], saved["night_time"]
             is_day = (dt <= now_s < nt) if dt <= nt else (now_s >= dt or now_s < nt)
             set_wallpaper_now(saved["day_path"] if is_day else saved["night_path"])
-            subprocess.Popen("pkill -f '[w]all_scheduler.py'; nohup python3 /opt/spore/settings/wall_scheduler.py >/dev/null 2>&1 &", shell=True)
+            if subprocess.run(["pgrep", "-f", "[w]all_scheduler.py"], stdout=subprocess.DEVNULL).returncode != 0:
+                subprocess.Popen(
+                    ["python3", "/opt/spore/settings/wall_scheduler.py"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    start_new_session=True, close_fds=True
+                )
         else:
-            subprocess.Popen("pkill -f '[w]all_scheduler.py'", shell=True)
+            subprocess.run(["pkill", "-f", "[w]all_scheduler.py"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             set_wallpaper_now(saved["static_path"])
         sync_ui()
     app.connect("clicked", on_apply); act.pack_start(rst, False, False, 0); act.pack_start(app, False, False, 0); box.pack_start(act, False, False, 0)

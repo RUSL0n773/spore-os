@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE XSettings Daemon
+Exec=sh -c "pgrep -x xfsettingsd >/dev/null || xfsettingsd &"
+Hidden=false
+NoDisplay=true

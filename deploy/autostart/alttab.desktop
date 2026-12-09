@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=AltTab
+Exec=alttab -w 1 -d 1 -s 2 -t 118x122 -i 80x80 -b 0 -bw 2 -font "xft:Sans-9" -bg "#0d0d0d" -fg "#f2f2f2" -frame "#2ecc71" -inact "#1f1f1f"
+Hidden=true
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

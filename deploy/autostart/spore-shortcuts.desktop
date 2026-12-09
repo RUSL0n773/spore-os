@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Keyboard Shortcuts
+Exec=python3 /opt/spore/settings/kbd_core.py --apply
+OnlyShowIn=XFCE;
+NoDisplay=true

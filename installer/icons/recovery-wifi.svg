@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="alumRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef2f8"/>
+      <stop offset="100%" stop-color="#8c96a6"/>
+    </linearGradient>
+    <linearGradient id="darkCore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#282d38"/>
+      <stop offset="100%" stop-color="#161920"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#alumRim)"/>
+  <rect x="6" y="6" width="52" height="52" rx="12.5" fill="url(#darkCore)"/>
+  <g transform="translate(8, 9) scale(2.0)">
+    <path d="M3.2 9.2 A13.2 13.2 0 0 1 20.8 9.2" fill="none" stroke="#eef2f8" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M6.6 13.0 A8.4 8.4 0 0 1 17.4 13.0" fill="none" stroke="#eef2f8" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M10.1 16.6 A3.8 3.8 0 0 1 13.9 16.6 L12.0 19.2 Z" fill="#a3ff12" stroke="#a3ff12" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+</svg>

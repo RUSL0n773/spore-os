@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Spore Screen Locker
+Exec=xss-lock --transfer-sleep-lock -- /usr/local/bin/xflock4
+OnlyShowIn=XFCE;
+NoDisplay=true

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Flameshot
+Exec=flameshot
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

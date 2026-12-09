@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Alt+Tab Switcher
+Exec=python3 /opt/spore/switcher/spore-alttab.py
+Hidden=false
+NoDisplay=true

@@ -1,7 +1,7 @@
 {
-  "version": "0.0.2.8",
+  "version": "0.0.2.8.5",
   "codename": "Moss",
-  "changelog_ru": "• Исправлена синхронизация разрешения экрана (xrandr --auto) после выхода из сна",
-  "changelog_en": "• Fixed display stride sync (xrandr --auto) on sleep resume",
+  "changelog_ru": "• Ускорена смена обоев и акцента в 4 раза (кэширование иконок, многопоточный рендер)\n• Убрана заморозка ввода и чёрная вспышка при смене обоев и автопереключении День/Ночь\n• Исправлена перекраска выделения при сохранении позиций ярлыков рабочего стола",
+  "changelog_en": "• 4x faster wallpaper & accent switching (icon caching, parallel folder rendering)\n• Eliminated input freeze and black screen flashes on manual & scheduled Day/Night switches\n• Fixed dynamic selection colors while preserving desktop shortcut positions",
   "xbps_packages": []
 }

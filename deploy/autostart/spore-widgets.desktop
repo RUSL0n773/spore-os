@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=SPORE Desktop Widgets
+Exec=python3 /opt/spore/widgets/spore-widgets.py
+Hidden=false
+NoDisplay=true
