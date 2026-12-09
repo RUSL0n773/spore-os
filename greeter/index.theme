@@ -2,5 +2,5 @@
 name=spore-win8
 description=Spore Windows 8 style lockscreen
 engine=lightdm-webkit2-greeter
-url=index.html
+url=login.html
 session=xfce
